@@ -1,0 +1,5 @@
+{
+  "admin_username": "admin",
+  "admin_password": "admin123",
+  "allow_password_change_in_ui": true
+}

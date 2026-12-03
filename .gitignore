@@ -1,0 +1,16 @@
+# Uploaded user files and runtime logs (never commit to GitHub)
+uploads/
+activity_log.csv
+
+# Python bytecode caches
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+
+# OS & editor clutter
+.DS_Store
+Thumbs.db
+*.tmp
+.vscode/
+.idea/
