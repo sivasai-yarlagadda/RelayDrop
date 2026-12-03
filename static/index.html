@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RelayDrop — Local File Share &amp; Approval Hub</title>
+  <link rel="icon" href="/static/logo.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/static/styles.css?v=2" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <img src="/static/logo.svg" alt="RelayDrop Logo" class="brand-logo" />
+        <div>
+          <h1>RelayDrop <span class="lan-dot" title="LAN Server Active"></span></h1>
+          <span>Offline Local File Transfer &amp; Document Approval</span>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <div class="net-pills" id="networkPills">
+          <span class="pill">Detecting network...</span>
+        </div>
+        <button class="theme-btn" id="themeToggle" title="Toggle Light / Dark Mode" aria-label="Toggle theme">
+          <svg id="themeIcon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <nav class="tabs-wrap" role="tablist">
+      <button class="tab-btn active" data-tab="quick">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        Quick Share
+      </button>
+      <button class="tab-btn" data-tab="office">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        Office Handoff
+      </button>
+      <button class="tab-btn" data-tab="track">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        Track &amp; Download
+      </button>
+      <button class="tab-btn" data-tab="reviewer">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+        Reviewer Queue
+      </button>
+      <button class="tab-btn" data-tab="admin">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        Admin
+      </button>
+    </nav>
+
+    <!-- TAB 1: QUICK SHARE (HOME) -->
+    <section id="tab-quick" class="panel active">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Quick Share (Home &amp; Instant Transfer)</h2>
+            <p class="subtext">Drop files to generate an instant code and QR for any laptop or phone on the same Wi-Fi or wired LAN.</p>
+          </div>
+        </div>
+        <form id="quickForm">
+          <div class="dropzone" id="quickDropzone">
+            <input type="file" id="quickFiles" multiple hidden />
+            <div class="dropzone-icon">
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            </div>
+            <p><strong>Click to browse files</strong> or drag and drop anywhere here</p>
+            <p id="quickLimitHint">Max upload size: 200 MB</p>
+          </div>
+          <ul class="file-list" id="quickFileList"></ul>
+
+          <div class="grid-2">
+            <div class="field">
+              <label for="quickName">Sender Name (Optional)</label>
+              <input type="text" id="quickName" placeholder="e.g., Home Laptop" />
+            </div>
+            <div class="field">
+              <label for="quickExpiry">Keep Available For</label>
+              <select id="quickExpiry">
+                <option value="1">1 Hour</option>
+                <option value="24" selected>24 Hours</option>
+                <option value="168">7 Days</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="quickNetwork">Allowed Network</label>
+              <select id="quickNetwork">
+                <option value="any" selected>Both Wi-Fi &amp; Wired LAN</option>
+                <option value="wifi">Wi-Fi Only</option>
+                <option value="lan">Wired LAN Only</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="quickNote">Short Note (Optional)</label>
+              <input type="text" id="quickNote" placeholder="e.g., Weekend photos" />
+            </div>
+          </div>
+
+          <label class="checkbox-row">
+            <input type="checkbox" id="quickOneTime" />
+            One-time download (auto-delete immediately after first download)
+          </label>
+
+          <button type="submit" class="btn btn-primary" id="quickSubmitBtn">Upload &amp; Generate Code</button>
+        </form>
+
+        <div id="quickResult" class="result-box hidden"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: OFFICE HANDOFF -->
+    <section id="tab-office" class="panel">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Office Document Handoff &amp; Approval</h2>
+            <p class="subtext">Submit documents with Employee ID, Department, and Urgency to get a live Tracking ID for review.</p>
+          </div>
+        </div>
+        <form id="officeForm">
+          <div class="grid-2">
+            <div class="field">
+              <label for="officeName">Full Name *</label>
+              <input type="text" id="officeName" required placeholder="e.g., Priya Sharma" />
+            </div>
+            <div class="field">
+              <label for="officeEmpId">Employee ID *</label>
+              <input type="text" id="officeEmpId" required placeholder="e.g., EMP-204" />
+            </div>
+            <div class="field">
+              <label for="officeDept">Department *</label>
+              <input type="text" id="officeDept" required placeholder="e.g., Finance, Engineering, HR" />
+            </div>
+            <div class="field">
+              <label for="officeUrgency">Urgency</label>
+              <select id="officeUrgency">
+                <option value="Low">Low</option>
+                <option value="Normal" selected>Normal</option>
+                <option value="High">High</option>
+                <option value="Urgent">Urgent</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="officeExpiry">Retention Window</label>
+              <select id="officeExpiry">
+                <option value="24">24 Hours</option>
+                <option value="72" selected>3 Days</option>
+                <option value="168">7 Days</option>
+                <option value="720">30 Days</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="officeNetwork">Allowed Network</label>
+              <select id="officeNetwork">
+                <option value="any" selected>Both Wi-Fi &amp; Wired LAN</option>
+                <option value="wifi">Wi-Fi Only</option>
+                <option value="lan">Wired LAN Only</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="officeNote">Document Summary / Context</label>
+            <textarea id="officeNote" rows="2" placeholder="e.g., Q4 vendor invoice ready for final sign-off"></textarea>
+          </div>
+
+          <div class="dropzone" id="officeDropzone">
+            <input type="file" id="officeFiles" multiple hidden />
+            <div class="dropzone-icon">
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+            </div>
+            <p><strong>Click to attach document(s)</strong> or drag and drop here</p>
+            <p id="officeLimitHint">PDF, Word, Excel, Images, ZIP supported</p>
+          </div>
+          <ul class="file-list" id="officeFileList"></ul>
+
+          <button type="submit" class="btn btn-primary" id="officeSubmitBtn">Submit for Approval</button>
+        </form>
+
+        <div id="officeResult" class="result-box hidden"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: TRACK & DOWNLOAD -->
+    <section id="tab-track" class="panel">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Track Status &amp; Download</h2>
+            <p class="subtext">Enter a Tracking ID (e.g., <code>DOC-7K2P</code> or <code>QCK-9M4R</code>) to download files, preview documents, or submit revisions.</p>
+          </div>
+        </div>
+        <form id="trackForm" class="track-bar">
+          <input type="text" id="trackCodeInput" placeholder="ENTER TRACKING ID (E.G., DOC-482K)" required />
+          <button type="submit" class="btn btn-primary">Look Up</button>
+        </form>
+      </div>
+
+      <div id="trackResultCard" class="card hidden"></div>
+    </section>
+
+    <!-- TAB 4: REVIEWER QUEUE -->
+    <section id="tab-reviewer" class="panel">
+      <div id="reviewerGate" class="card">
+        <div class="card-header">
+          <div>
+            <h2>Reviewer Queue (PIN Protected)</h2>
+            <p class="subtext">Unlock with your Reviewer PIN (default: <code>1234</code>, editable in <code>config.json</code>) to inspect submissions, approve, or request revisions.</p>
+          </div>
+        </div>
+        <form id="pinForm" class="track-bar">
+          <input type="text" id="reviewerNameInput" placeholder="Your Reviewer Name (optional, default: Reviewer)" style="text-transform:none;font-family:inherit;font-weight:400;letter-spacing:0;" />
+          <input type="password" id="pinInput" placeholder="Reviewer PIN" required style="max-width:180px;text-transform:none;" />
+          <button type="submit" class="btn btn-primary">Unlock Queue</button>
+        </form>
+      </div>
+
+      <div id="reviewerDashboard" class="hidden">
+        <div class="card">
+          <div class="queue-head">
+            <div>
+              <h2>Reviewer Dashboard</h2>
+              <p class="subtext">Open items and high-urgency submissions appear first.</p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn btn-secondary btn-sm" id="refreshQueueBtn">Refresh</button>
+              <button class="btn btn-secondary btn-sm" id="downloadLogsBtn">Export CSV Log</button>
+              <button class="btn btn-secondary btn-sm" id="lockQueueBtn">Lock</button>
+            </div>
+          </div>
+
+          <div class="stats-row" id="queueStats" style="margin-top:16px;"></div>
+
+          <div class="filters-row">
+            <select id="filterMode">
+              <option value="office" selected>Office Handoffs</option>
+              <option value="all">All Uploads (Office + Home)</option>
+              <option value="quick">Quick Shares Only</option>
+            </select>
+            <select id="filterStatus">
+              <option value="">All Statuses</option>
+              <option value="Pending">Pending</option>
+              <option value="In Review">In Review</option>
+              <option value="Needs Revision">Needs Revision</option>
+              <option value="Approved">Approved</option>
+            </select>
+            <select id="filterUrgency">
+              <option value="">All Urgencies</option>
+              <option value="Urgent">Urgent</option>
+              <option value="High">High</option>
+              <option value="Normal">Normal</option>
+              <option value="Low">Low</option>
+            </select>
+            <input type="text" id="filterSearch" placeholder="Search ID, name, department..." />
+          </div>
+
+          <div id="queueList"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: ADMIN CONSOLE -->
+    <section id="tab-admin" class="panel">
+      <div id="adminGate" class="card">
+        <div class="card-header">
+          <div>
+            <h2>Admin Console (All Tracks &amp; Security)</h2>
+            <p class="subtext">Sign in with your Admin credentials from <code>adminconfig.json</code> (default: <code>admin</code> / <code>admin123</code>) to view every upload across Home &amp; Office modes.</p>
+          </div>
+        </div>
+        <form id="adminLoginForm" class="track-bar">
+          <input type="text" id="adminUserInput" value="admin" placeholder="Admin Username" required style="max-width:200px;text-transform:none;font-family:inherit;font-weight:500;letter-spacing:0;" />
+          <input type="password" id="adminPassInput" placeholder="Admin Password" required style="max-width:220px;text-transform:none;font-family:inherit;font-weight:500;letter-spacing:0;" />
+          <button type="submit" class="btn btn-primary">Sign In</button>
+        </form>
+        <p id="adminLoginErr" style="color:var(--danger);font-size:13px;font-weight:600;margin:10px 0 0;" class="hidden"></p>
+      </div>
+
+      <div id="adminDashboard" class="hidden">
+        <div class="card">
+          <div class="queue-head">
+            <div>
+              <h2>All Active Tracks</h2>
+              <p class="subtext">Complete view of every Quick Share and Office Handoff currently stored on disk.</p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn btn-secondary btn-sm" id="adminRefreshBtn">Refresh</button>
+              <button class="btn btn-secondary btn-sm" id="adminLogsBtn">Export CSV Log</button>
+              <button class="btn btn-secondary btn-sm" id="adminLogoutBtn">Sign Out</button>
+            </div>
+          </div>
+
+          <div class="stats-row" id="adminStats" style="margin-top:16px;"></div>
+
+          <div class="filters-row">
+            <select id="adminFilterMode">
+              <option value="all" selected>All Modes (Office + Home)</option>
+              <option value="office">Office Handoffs Only</option>
+              <option value="quick">Quick Shares Only</option>
+            </select>
+            <select id="adminFilterStatus">
+              <option value="">All Statuses</option>
+              <option value="Active">Active (Quick Share)</option>
+              <option value="Pending">Pending</option>
+              <option value="In Review">In Review</option>
+              <option value="Needs Revision">Needs Revision</option>
+              <option value="Approved">Approved</option>
+            </select>
+            <input type="text" id="adminFilterSearch" placeholder="Search code, sender, ID, department..." style="flex:1;min-width:200px;" />
+          </div>
+
+          <div class="admin-table-wrap">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th>Tracking ID</th>
+                  <th>Mode</th>
+                  <th>Sender / Dept</th>
+                  <th>Status</th>
+                  <th>Files &amp; Size</th>
+                  <th>Downloads</th>
+                  <th>Created</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="adminTracksBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card" id="adminPasswordCard">
+          <div class="card-header">
+            <div>
+              <h2>Admin Credentials (Saved to <code>adminconfig.json</code>)</h2>
+              <p class="subtext">Change your admin username or password here, or edit <code>adminconfig.json</code> directly on disk.</p>
+            </div>
+          </div>
+          <form id="adminChangePassForm">
+            <div class="grid-2">
+              <div class="field">
+                <label for="adminNewUser">Admin Username</label>
+                <input type="text" id="adminNewUser" value="admin" required />
+              </div>
+              <div class="field">
+                <label for="adminCurPass">Current Password *</label>
+                <input type="password" id="adminCurPass" required placeholder="Enter current password" />
+              </div>
+              <div class="field">
+                <label for="adminNewPass">New Password * (min 4 chars)</label>
+                <input type="password" id="adminNewPass" required placeholder="Enter new password" />
+              </div>
+              <div class="field">
+                <label for="adminConfirmPass">Confirm New Password *</label>
+                <input type="password" id="adminConfirmPass" required placeholder="Re-enter new password" />
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm">Update Admin Password</button>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="/static/qr.js"></script>
+  <script src="/static/app.js?v=2"></script>
+</body>
+</html>

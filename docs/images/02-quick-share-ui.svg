@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 380" width="820" height="380">
+  <defs>
+    <linearGradient id="btnGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#4f46e5"/>
+      <stop offset="100%" stop-color="#0891b2"/>
+    </linearGradient>
+  </defs>
+  <!-- Browser frame -->
+  <rect width="820" height="380" rx="14" fill="#0b1120" stroke="#263248" stroke-width="1.5"/>
+  <rect x="0" y="0" width="820" height="40" rx="14" fill="#111827"/>
+  <circle cx="22" cy="20" r="5" fill="#ef4444"/>
+  <circle cx="38" cy="20" r="5" fill="#f59e0b"/>
+  <circle cx="54" cy="20" r="5" fill="#22c55e"/>
+  <rect x="190" y="9" width="440" height="22" rx="6" fill="#1e293b"/>
+  <text x="410" y="24" text-anchor="middle" fill="#94a3b8" font-family="Consolas, monospace" font-size="11">http://relaydrop.local:8000</text>
+
+  <!-- Active Tab Bar -->
+  <rect x="28" y="54" width="764" height="38" rx="10" fill="#111827" stroke="#263248"/>
+  <rect x="34" y="59" width="144" height="28" rx="7" fill="url(#btnGrad)"/>
+  <text x="106" y="77" text-anchor="middle" fill="#ffffff" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700">Quick Share</text>
+  <text x="255" y="77" text-anchor="middle" fill="#94a3b8" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="600">Office Handoff</text>
+  <text x="410" y="77" text-anchor="middle" fill="#94a3b8" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="600">Track &amp; Download</text>
+  <text x="565" y="77" text-anchor="middle" fill="#94a3b8" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="600">Reviewer Queue</text>
+  <text x="712" y="77" text-anchor="middle" fill="#94a3b8" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="600">Admin</text>
+
+  <!-- Main Card -->
+  <rect x="28" y="106" width="764" height="252" rx="12" fill="#111827" stroke="#263248"/>
+  <text x="52" y="134" fill="#f8fafc" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="700">Quick Share (Home &amp; Instant Transfer)</text>
+
+  <!-- Dropzone -->
+  <rect x="52" y="148" width="330" height="82" rx="10" fill="#1e293b" stroke="#6366f1" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <text x="217" y="182" text-anchor="middle" fill="#818cf8" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700">Drag &amp; drop files here</text>
+  <text x="217" y="202" text-anchor="middle" fill="#94a3b8" font-family="Segoe UI, Arial, sans-serif" font-size="11">Photos_Trip.zip (18.4 MB) • Ready</text>
+
+  <!-- Options summary -->
+  <rect x="52" y="244" width="158" height="36" rx="8" fill="#1e293b" stroke="#334155"/>
+  <text x="64" y="266" fill="#cbd5e1" font-family="Segoe UI, Arial, sans-serif" font-size="11.5">Expiry: 24 Hours</text>
+  <rect x="224" y="244" width="158" height="36" rx="8" fill="#1e293b" stroke="#334155"/>
+  <text x="236" y="266" fill="#cbd5e1" font-family="Segoe UI, Arial, sans-serif" font-size="11.5">Network: Wi-Fi &amp; LAN</text>
+
+  <rect x="52" y="294" width="330" height="40" rx="9" fill="url(#btnGrad)"/>
+  <text x="217" y="319" text-anchor="middle" fill="#ffffff" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700">Upload &amp; Generate Code</text>
+
+  <!-- Right: Generated Code & QR Result Box -->
+  <rect x="406" y="148" width="362" height="186" rx="12" fill="#1e293b" stroke="#6366f1" stroke-width="1.5"/>
+  <!-- Stylized QR placeholder -->
+  <rect x="424" y="170" width="114" height="114" rx="10" fill="#ffffff"/>
+  <rect x="434" y="180" width="26" height="26" fill="#0f172a"/>
+  <rect x="439" y="185" width="16" height="16" fill="#ffffff"/>
+  <rect x="443" y="189" width="8" height="8" fill="#0f172a"/>
+  <rect x="502" y="180" width="26" height="26" fill="#0f172a"/>
+  <rect x="507" y="185" width="16" height="16" fill="#ffffff"/>
+  <rect x="511" y="189" width="8" height="8" fill="#0f172a"/>
+  <rect x="434" y="248" width="26" height="26" fill="#0f172a"/>
+  <rect x="439" y="253" width="16" height="16" fill="#ffffff"/>
+  <rect x="443" y="257" width="8" height="8" fill="#0f172a"/>
+  <rect x="470" y="186" width="10" height="10" fill="#0f172a"/>
+  <rect x="484" y="198" width="10" height="10" fill="#0f172a"/>
+  <rect x="470" y="214" width="14" height="14" fill="#0f172a"/>
+  <rect x="492" y="220" width="12" height="12" fill="#0f172a"/>
+  <rect x="512" y="222" width="12" height="12" fill="#0f172a"/>
+  <rect x="472" y="244" width="12" height="12" fill="#0f172a"/>
+  <rect x="496" y="248" width="16" height="16" fill="#0f172a"/>
+  <rect x="516" y="258" width="10" height="12" fill="#0f172a"/>
+  <text x="481" y="302" text-anchor="middle" fill="#94a3b8" font-family="Segoe UI, Arial, sans-serif" font-size="11">Scan on phone Wi-Fi</text>
+
+  <!-- Code details -->
+  <rect x="556" y="170" width="104" height="22" rx="11" fill="#14532d"/>
+  <text x="608" y="185" text-anchor="middle" fill="#4ade80" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="700">Ready to Share</text>
+  <text x="556" y="226" fill="#818cf8" font-family="Consolas, monospace" font-size="28" font-weight="800">QCK-482K</text>
+  <text x="556" y="250" fill="#cbd5e1" font-family="Consolas, monospace" font-size="10.5">relaydrop.local:8000/?code=QCK-482K</text>
+  <rect x="556" y="272" width="90" height="30" rx="7" fill="url(#btnGrad)"/>
+  <text x="601" y="291" text-anchor="middle" fill="#ffffff" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="700">Copy Code</text>
+  <rect x="656" y="272" width="90" height="30" rx="7" fill="#334155"/>
+  <text x="701" y="291" text-anchor="middle" fill="#f8fafc" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="600">Copy Link</text>
+</svg>

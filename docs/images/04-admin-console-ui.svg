@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 380" width="820" height="380">
+  <rect width="820" height="380" rx="14" fill="#0b1120" stroke="#263248" stroke-width="1.5"/>
+  <rect x="0" y="0" width="820" height="40" rx="14" fill="#111827"/>
+  <circle cx="22" cy="20" r="5" fill="#ef4444"/>
+  <circle cx="38" cy="20" r="5" fill="#f59e0b"/>
+  <circle cx="54" cy="20" r="5" fill="#22c55e"/>
+  <text x="410" y="24" text-anchor="middle" fill="#94a3b8" font-family="Consolas, monospace" font-size="11">Admin Console — All Active Tracks &amp; adminconfig.json</text>
+
+  <!-- Main Card -->
+  <rect x="28" y="56" width="764" height="304" rx="12" fill="#111827" stroke="#263248"/>
+  <text x="52" y="88" fill="#f8fafc" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="700">All Active Tracks</text>
+  <rect x="576" y="68" width="112" height="28" rx="7" fill="#1e293b" stroke="#334155"/>
+  <text x="632" y="86" text-anchor="middle" fill="#e2e8f0" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="600">Export CSV Log</text>
+  <rect x="698" y="68" width="70" height="28" rx="7" fill="#1e293b" stroke="#334155"/>
+  <text x="733" y="86" text-anchor="middle" fill="#e2e8f0" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="600">Sign Out</text>
+
+  <!-- 4 KPI Cards -->
+  <rect x="52" y="108" width="168" height="62" rx="10" fill="#1e293b" stroke="#334155"/>
+  <text x="68" y="138" fill="#818cf8" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="800">12</text>
+  <text x="68" y="158" fill="#94a3b8" font-family="Segoe UI, Arial, sans-serif" font-size="11.5">Total Tracks</text>
+
+  <rect x="234" y="108" width="168" height="62" rx="10" fill="#1e293b" stroke="#334155"/>
+  <text x="250" y="138" fill="#a78bfa" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="800">8</text>
+  <text x="250" y="158" fill="#94a3b8" font-family="Segoe UI, Arial, sans-serif" font-size="11.5">Office Docs</text>
+
+  <rect x="416" y="108" width="168" height="62" rx="10" fill="#1e293b" stroke="#334155"/>
+  <text x="432" y="138" fill="#4ade80" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="800">4</text>
+  <text x="432" y="158" fill="#94a3b8" font-family="Segoe UI, Arial, sans-serif" font-size="11.5">Quick Shares</text>
+
+  <rect x="598" y="108" width="170" height="62" rx="10" fill="#1e293b" stroke="#334155"/>
+  <text x="614" y="138" fill="#f8fafc" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="800">42.6 MB</text>
+  <text x="614" y="158" fill="#94a3b8" font-family="Segoe UI, Arial, sans-serif" font-size="11.5">Disk Used</text>
+
+  <!-- Table -->
+  <rect x="52" y="186" width="716" height="154" rx="10" fill="#0f172a" stroke="#263248"/>
+  <rect x="52" y="186" width="716" height="32" rx="10" fill="#1e293b"/>
+  <text x="68" y="206" fill="#94a3b8" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="700">TRACKING ID</text>
+  <text x="180" y="206" fill="#94a3b8" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="700">MODE</text>
+  <text x="260" y="206" fill="#94a3b8" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="700">SENDER / DEPT</text>
+  <text x="442" y="206" fill="#94a3b8" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="700">STATUS</text>
+  <text x="564" y="206" fill="#94a3b8" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="700">SIZE</text>
+  <text x="646" y="206" fill="#94a3b8" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="700">ACTIONS</text>
+
+  <!-- Row 1 -->
+  <text x="68" y="246" fill="#f8fafc" font-family="Consolas, monospace" font-size="12.5" font-weight="700">DOC-7K2P</text>
+  <rect x="176" y="232" width="52" height="20" rx="10" fill="#312e81"/>
+  <text x="202" y="246" text-anchor="middle" fill="#a5b4fc" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="700">Office</text>
+  <text x="260" y="246" fill="#e2e8f0" font-family="Segoe UI, Arial, sans-serif" font-size="12">Priya (EMP-204) • Finance</text>
+  <rect x="438" y="232" width="76" height="20" rx="10" fill="#14532d"/>
+  <text x="476" y="246" text-anchor="middle" fill="#4ade80" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="700">Approved</text>
+  <text x="564" y="246" fill="#cbd5e1" font-family="Segoe UI, Arial, sans-serif" font-size="12">1.42 MB</text>
+  <rect x="644" y="230" width="52" height="24" rx="6" fill="#334155"/>
+  <text x="670" y="246" text-anchor="middle" fill="#f8fafc" font-family="Segoe UI, Arial, sans-serif" font-size="11">Open</text>
+  <rect x="702" y="230" width="54" height="24" rx="6" fill="#991b1b"/>
+  <text x="729" y="246" text-anchor="middle" fill="#fecaca" font-family="Segoe UI, Arial, sans-serif" font-size="11">Delete</text>
+
+  <line x1="62" y1="266" x2="758" y2="266" stroke="#1e293b"/>
+
+  <!-- Row 2 -->
+  <text x="68" y="294" fill="#f8fafc" font-family="Consolas, monospace" font-size="12.5" font-weight="700">QCK-482K</text>
+  <rect x="176" y="280" width="52" height="20" rx="10" fill="#1e293b" stroke="#475569"/>
+  <text x="202" y="294" text-anchor="middle" fill="#cbd5e1" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="600">Home</text>
+  <text x="260" y="294" fill="#e2e8f0" font-family="Segoe UI, Arial, sans-serif" font-size="12">Living Room Laptop</text>
+  <rect x="438" y="280" width="60" height="20" rx="10" fill="#1e3a8a"/>
+  <text x="468" y="294" text-anchor="middle" fill="#93c5fd" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="700">Active</text>
+  <text x="564" y="294" fill="#cbd5e1" font-family="Segoe UI, Arial, sans-serif" font-size="12">18.4 MB</text>
+  <rect x="644" y="278" width="52" height="24" rx="6" fill="#334155"/>
+  <text x="670" y="294" text-anchor="middle" fill="#f8fafc" font-family="Segoe UI, Arial, sans-serif" font-size="11">Open</text>
+  <rect x="702" y="278" width="54" height="24" rx="6" fill="#991b1b"/>
+  <text x="729" y="294" text-anchor="middle" fill="#fecaca" font-family="Segoe UI, Arial, sans-serif" font-size="11">Delete</text>
+</svg>

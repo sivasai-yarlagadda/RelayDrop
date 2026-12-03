@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 390" width="820" height="390">
+  <rect width="820" height="390" rx="14" fill="#0b1120" stroke="#263248" stroke-width="1.5"/>
+  <rect x="0" y="0" width="820" height="40" rx="14" fill="#111827"/>
+  <circle cx="22" cy="20" r="5" fill="#ef4444"/>
+  <circle cx="38" cy="20" r="5" fill="#f59e0b"/>
+  <circle cx="54" cy="20" r="5" fill="#22c55e"/>
+  <text x="410" y="24" text-anchor="middle" fill="#94a3b8" font-family="Consolas, monospace" font-size="11">Track &amp; Download — Office Approval &amp; Revision v2</text>
+
+  <!-- Main Card -->
+  <rect x="28" y="56" width="764" height="314" rx="12" fill="#111827" stroke="#263248"/>
+
+  <!-- Header line -->
+  <text x="52" y="92" fill="#818cf8" font-family="Consolas, monospace" font-size="22" font-weight="800">DOC-7K2P</text>
+  <rect x="178" y="72" width="112" height="24" rx="12" fill="#451a03"/>
+  <text x="234" y="88" text-anchor="middle" fill="#fbbf24" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="700">Needs Revision</text>
+  <rect x="300" y="72" width="66" height="24" rx="12" fill="#450a0a"/>
+  <text x="333" y="88" text-anchor="middle" fill="#f87171" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="700">Urgent</text>
+  <text x="52" y="114" fill="#94a3b8" font-family="Segoe UI, Arial, sans-serif" font-size="12">Submitted by Priya Sharma (EMP-204) • Dept: Finance • Downloads: 1</text>
+
+  <!-- 3-Step Approval Stepper -->
+  <rect x="52" y="130" width="228" height="40" rx="9" fill="#052e16" stroke="#16a34a"/>
+  <circle cx="74" cy="150" r="10" fill="#16a34a"/>
+  <text x="74" y="154" text-anchor="middle" fill="#ffffff" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="700">1</text>
+  <text x="94" y="154" fill="#4ade80" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" font-weight="700">Submitted (v1)</text>
+
+  <rect x="296" y="130" width="228" height="40" rx="9" fill="#052e16" stroke="#16a34a"/>
+  <circle cx="318" cy="150" r="10" fill="#16a34a"/>
+  <text x="318" y="154" text-anchor="middle" fill="#ffffff" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="700">2</text>
+  <text x="338" y="154" fill="#4ade80" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" font-weight="700">Reviewer Queue</text>
+
+  <rect x="540" y="130" width="228" height="40" rx="9" fill="#451a03" stroke="#d97706"/>
+  <circle cx="562" cy="150" r="10" fill="#d97706"/>
+  <text x="562" y="154" text-anchor="middle" fill="#ffffff" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="700">3</text>
+  <text x="582" y="154" fill="#fbbf24" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" font-weight="700">Needs Revision</text>
+
+  <!-- File Row -->
+  <rect x="52" y="186" width="716" height="44" rx="9" fill="#1e293b" stroke="#334155"/>
+  <rect x="66" y="197" width="38" height="22" rx="5" fill="#312e81"/>
+  <text x="85" y="212" text-anchor="middle" fill="#a5b4fc" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="700">PDF</text>
+  <text x="116" y="213" fill="#f8fafc" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="600">Q4_Vendor_Invoice_v1.pdf</text>
+  <text x="292" y="213" fill="#94a3b8" font-family="Segoe UI, Arial, sans-serif" font-size="12">(1.42 MB)</text>
+  <rect x="598" y="194" width="72" height="28" rx="7" fill="#334155"/>
+  <text x="634" y="212" text-anchor="middle" fill="#f8fafc" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="600">Preview</text>
+  <rect x="678" y="194" width="78" height="28" rx="7" fill="#4f46e5"/>
+  <text x="717" y="212" text-anchor="middle" fill="#ffffff" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="700">Download</text>
+
+  <!-- Amber Revision Box -->
+  <rect x="52" y="246" width="716" height="104" rx="10" fill="#2e1a05" stroke="#d97706" stroke-width="1.5"/>
+  <text x="70" y="272" fill="#fbbf24" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="700">Upload Revised Version (v2)</text>
+  <text x="70" y="292" fill="#fde68a" font-family="Segoe UI, Arial, sans-serif" font-size="12.5">Reviewer feedback: "Please update the GST total on page 2 and re-upload."</text>
+  <rect x="70" y="306" width="230" height="30" rx="7" fill="#111827" stroke="#78350f"/>
+  <text x="82" y="325" fill="#cbd5e1" font-family="Segoe UI, Arial, sans-serif" font-size="11.5">Q4_Vendor_Invoice_v2.pdf</text>
+  <rect x="310" y="306" width="290" height="30" rx="7" fill="#111827" stroke="#78350f"/>
+  <text x="322" y="325" fill="#94a3b8" font-family="Segoe UI, Arial, sans-serif" font-size="11.5">Updated GST totals on page 2</text>
+  <rect x="612" y="306" width="138" height="30" rx="7" fill="#d97706"/>
+  <text x="681" y="325" text-anchor="middle" fill="#ffffff" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700">Upload Revision</text>
+</svg>
