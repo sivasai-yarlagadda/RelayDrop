@@ -1,6 +1,6 @@
-# RelayDrop — Illustrated User Manual
+# RelayDrop v2 — Illustrated User Manual
 
-Welcome to **RelayDrop**. This manual walks you through setting up, running, and using every workflow in RelayDrop on your home Wi-Fi or office LAN—with visual examples for each screen.
+Welcome to **RelayDrop v2**. This manual covers native Windows setup, optional Docker deployment, Home vs. Office workspaces, Reviewer approvals, and Admin management.
 
 ![RelayDrop Local Network & Storage Overview](docs/images/01-lan-architecture.svg)
 
@@ -8,107 +8,85 @@ Welcome to **RelayDrop**. This manual walks you through setting up, running, and
 
 ## 1. System Requirements
 
-- **Host PC**: Windows 10 or 11 with **Python 3.8+** installed (zero `pip` packages, zero SQLite/database software, zero internet required).
-- **Client Devices**: Any laptop, desktop, Android phone, or iPhone on the **same Wi-Fi or wired LAN** with a modern browser (Chrome, Edge, Safari, Firefox). Nothing needs to be installed on client devices.
+- **Native Mode (Recommended for Windows Laptops)**: Windows 10/11 with **Python 3.8+** (zero `pip` packages, zero database setup, ~50 MB RAM).
+- **Docker Mode (Optional for Servers / Isolated Instances)**: Docker Desktop (Windows/Mac) or Docker Engine (Linux/NAS).
+- **Client Devices**: Any laptop, desktop, Android phone, or iPhone on the **same Wi-Fi or wired LAN** with a web browser. Nothing to install on client devices.
 
 ---
 
-## 2. First-Time Setup (Windows)
+## 2. Launching RelayDrop v2
 
-1. Extract the `RelayDrop` folder anywhere on your PC (for example, `C:\Users\YourName\RelayDrop\`).
-2. **Allow Firewall Once** *(first time only)*: Right-click **`allow_firewall.bat`** and select **Run as administrator**.
-   - Adds a Windows Firewall inbound rule for TCP port `8000` on Private and Domain networks so phones and other PCs can connect.
-3. Double-click **`start.bat`**.
-4. Choose your local domain name and port number when prompted:
-   ```text
-   Enter your local domain name [press Enter for 'relaydrop']:
-   Enter port number [press Enter for '8000']:
+### Option A: Native Windows (`start.bat`) — Full Flexibility
+1. Unzip `RelayDrop_v2` into a permanent folder (e.g., `C:\Users\YourName\RelayDrop_v2\`).
+2. Confirm your Windows Wi-Fi/Ethernet network profile is set to **Private** (Windows Settings -> Network & Internet).
+3. *(First time only)* Right-click **`allow_firewall.bat`** -> **Run as administrator** and enter your port (default `8000`).
+4. Double-click **`start.bat`**. Your browser opens straight to the **Launch RelayDrop Workspace** screen:
+   - Pick **Home Mode** (Emerald-Teal theme) or **Office Mode** (Royal Indigo theme) with live preview.
+   - Enter your **Local Domain Name** (e.g., `relaydrop.local`) and **Port Number** (`1`–`65535`).
+   - Click **Launch Workspace**. Both settings are saved to `config.json`, and RelayDrop automatically switches ports and redirects if you changed the port.
+
+### Option B: Docker (`start_docker.bat` or `docker compose`)
+1. Open **Docker Desktop** and wait until it says **Engine running**.
+2. Double-click **`start_docker.bat`**, enter your desired Docker port (default `8000`), and your browser opens automatically to the Launch Setup screen.
+   - *Note*: In Docker, the port is fixed at container launch (change it by re-running `start_docker.bat`), and `.local` mDNS is hidden because Docker Desktop on Windows isolates multicast inside WSL 2—use the displayed **Wi-Fi** or **LAN** IP links instead.
+3. **Run Home & Office Side-by-Side**: To run both standalone editions simultaneously on separate ports and upload folders, run:
+   ```cmd
+   docker compose --profile home --profile office up -d
    ```
-   Type any short name (such as `teamdrop` or `homeshare`) and any port (`1`–`65535`), or press **Enter** on either prompt to keep your saved defaults (`relaydrop` and `8000`). Both choices are automatically saved to `config.json`.
-5. Your browser opens automatically, and the top bar shows your active links:
-   - **Local domain**: `http://relaydrop.local:8000`
-   - **Direct Wi-Fi / LAN IP**: e.g., `http://192.168.0.109:8000`
-   - Click any URL pill in the top header bar to copy it immediately. Use the moon/sun button on the right to switch between **Dark Mode** and **Light Mode**.
+   - **Home**: `http://localhost:8000` (`home_data\uploads\`)
+   - **Office**: `http://localhost:8080` (`office_data\uploads\`)
 
 ---
 
-## 3. Step-by-Step Walkthroughs
+## 3. Workspace Walkthroughs
 
-### A. Quick Share (Home & Fast System-to-System Transfer)
+### A. Home Mode — Quick Share
 
-Use **Quick Share** when moving files quickly between your own laptops or phones without filling out office fields.
+Designed for fast, clutter-free file transfers between your own laptops and phones. Only **Quick Share**, **Track & Download**, and **Admin** tabs are shown.
 
 ![Quick Share UI Example](docs/images/02-quick-share-ui.svg)
 
-1. Open the **Quick Share** tab.
-2. Drag and drop one or more files into the upload zone (or click to browse).
-3. *(Optional)* Set a **Sender Name**, **Keep Available For** window (`1h`, `24h`, `7d`), **Allowed Network** (`Both Wi-Fi & Wired LAN`, `Wi-Fi Only`, or `Wired LAN Only`), or check **One-time download** to wipe the file immediately after the first download.
-4. Click **Upload & Generate Code**.
-5. Share the generated code (e.g., `QCK-482K`), click **Copy Link**, or scan the **QR code** directly with a phone on the same Wi-Fi.
+1. Drag and drop one or more files into the upload zone.
+2. Optionally set a sender name, expiry window (`1h`, `24h`, `7d`), allowed network, or **One-time download** (deletes immediately after first download).
+3. Click **Upload & Generate Code** to get a short code (`QCK-XXXX`), direct link, and scannable offline QR code.
 
 ---
 
-### B. Office Handoff (Document Submission)
+### B. Office Mode — Handoff, Instant Share & Approvals
 
-Use **Office Handoff** when submitting documents that need reviewer sign-off and audit tracking.
+Designed for teams: includes **Office Handoff**, **Instant Share**, **Track & Download**, **Reviewer Queue**, and **Admin**.
 
-1. Open the **Office Handoff** tab.
-2. Enter your **Full Name**, **Employee ID**, and **Department** (required).
-3. Select an **Urgency** (`Low`, `Normal`, `High`, `Urgent`), **Retention Window**, and optional summary note.
-4. Attach your file(s) and click **Submit for Approval**.
-5. Save the generated **Tracking ID** (e.g., `DOC-7K2P`). You can close your browser or shut down your laptop afterward—the files stay safely on the host PC until reviewed.
-
----
-
-### C. Track & Download (Live Status & v2 Revisions)
-
-Anyone with a Tracking ID—or anyone who scans the QR code—can check status, preview PDFs/images inline, download files, or submit revisions.
+1. **Office Handoff**: Enter **Full Name**, **Employee ID**, **Department**, **Urgency**, and summary note, attach document(s), and click **Submit for Approval** to receive a Tracking ID (`DOC-XXXX`).
+2. **Instant Share**: Quick file drop for ad-hoc team transfers (slides, archives) without filling out approval metadata.
+3. **Track & Download + v2 Revisions**:
 
 ![Track & Download and Revision v2 Example](docs/images/03-office-approval-flow.svg)
 
-1. Open the **Track & Download** tab, enter the Tracking ID (e.g., `DOC-7K2P`), and click **Look Up**.
-2. The **3-step progress bar** shows the current stage (`Submitted` -> `Reviewer Queue / In Review` -> `Approved` or `Needs Revision`).
-3. Click **Preview** to inspect PDFs/images directly in the browser, or **Download** to save the file.
-4. **Submitting a v2 Revision**: If a reviewer marks the document **Needs Revision**, an amber **Upload Revised Version (v2)** panel appears automatically with the reviewer's comment. Attach the updated file(s), add a short change note, and click **Upload Revision**. Your Tracking ID stays the same and the status resets to `Pending`.
+   - Enter a Tracking ID to view the **3-step progress bar** (`Submitted` -> `Reviewer Queue / In Review` -> `Approved` or `Needs Revision`), preview PDFs/images inline, or download files.
+   - If marked **Needs Revision**, use the amber **Upload Revised Version (v2)** box to submit updated files under the same Tracking ID.
+
+4. **Reviewer Queue (PIN Protected)**:
+   - Unlock with the Reviewer PIN (default `1234` in `config.json`) and an optional Reviewer Name (defaults to `Reviewer`).
+   - Filter by status, urgency, or search query; preview/download latest files; click **In Review**, **Approve**, or **Needs Revision** with a comment; or export `activity_log.csv`.
 
 ---
 
-### D. Reviewer Queue (PIN Protected)
-
-1. Open the **Reviewer Queue** tab.
-2. Enter your **Reviewer Name** (optional; defaults to `Reviewer`) and the **Reviewer PIN** (default: `1234`, editable in `config.json`).
-3. Filter submissions by **Mode**, **Status**, **Urgency**, or keyword search (Tracking ID, name, employee ID, department).
-4. Click **Preview** or **Download** on the latest version, add a comment, and choose **In Review**, **Approve**, or **Needs Revision** (a comment is required for revisions).
-5. Click **Export CSV Log** anytime to download `activity_log.csv`.
-
----
-
-### E. Admin Console (All Tracks & Password Management)
-
-The **Admin** tab gives you full visibility across both Home Quick Shares and Office Handoffs from any PC on the LAN.
+### C. Admin Console & Admin-Only Mode Switching
 
 ![Admin Console Example](docs/images/04-admin-console-ui.svg)
 
-1. Open the **Admin** tab and sign in with your credentials from `adminconfig.json` (default: **`admin`** / **`admin123`**).
-2. View live KPIs (**Total Tracks**, **Office Docs**, **Quick Shares**, **Disk Used**) and browse every active upload in the table.
-3. Click **Open** to jump straight into any track, **Delete** to permanently wipe its files from disk, or **Export CSV Log** to download the full audit trail.
-4. **Change Admin Password**: Scroll to the **Admin Credentials** card, enter your current password and new password, and click **Update Admin Password**. RelayDrop stores the new password as a salted **PBKDF2-HMAC-SHA256** hash inside `adminconfig.json`.
+1. Open the **Admin** tab and sign in with `adminconfig.json` credentials (default: **`admin`** / **`admin123`**).
+2. View **All Active Tracks**, monitor **Disk Used**, open or delete any track, and export `activity_log.csv`.
+3. **Switch Mode & Setup**: Once signed in as Admin, the **Mode & Setup** button appears in the top header bar—letting only Admins switch between Home/Office mode, change `.local` domain, or (in native mode) change port live. Signing out hides the button immediately.
+4. **Update Admin Password**: Use the **Admin Credentials** card to save a new username/password (stored as a salted PBKDF2-SHA256 hash in `adminconfig.json`).
 
 ---
 
-## 4. Storage, Customization & Auto-Start
-
-- **Where files live**: Inside `uploads\<TRACKING-ID>\` (each with a readable `meta.json` and its uploaded files), plus `activity_log.csv`. All data persists across laptop restarts.
-- **Move uploads to another drive**: Edit `"upload_dir"` in `config.json` (for example, `"D:\\RelayDrop_Uploads"`) and restart `start.bat`.
-- **Auto-start with Windows**: Press `Win + R` -> type `shell:startup` -> press **Enter** -> place a shortcut to `start.bat` inside that folder.
-
----
-
-## 5. Troubleshooting
+## 4. Troubleshooting
 
 | Issue | Fix |
 | :--- | :--- |
-| Other devices cannot open the page | Right-click `allow_firewall.bat` -> **Run as administrator**, and verify both devices are on the same Wi-Fi/LAN (not Guest Wi-Fi with Client Isolation). |
-| `.local` address does not open on an office PC | Some corporate routers block mDNS multicast (`224.0.0.251`). Use the direct Wi-Fi or LAN IP link shown in the console or header bar. |
-| Old UI or login error on another PC | Press `Ctrl + F5` in that browser to force a fresh reload. |
-| Forgot Admin password | Open `adminconfig.json` in Notepad, delete the `"admin_password_hash"` line, set `"admin_password": "newpass"`, and save. |
+| Other PCs/phones cannot connect | Right-click `allow_firewall.bat` -> **Run as administrator** for your port, and set Windows network profile to **Private**. |
+| `.local` domain shows `DNS_PROBE_POSSIBLE` | Use the direct Wi-Fi or LAN IP pill shown in the header bar (on Windows, Brave's Secure DNS or Docker WSL 2 can bypass `.local` mDNS). Run `ipconfig /flushdns` after switching domains. |
+| Docker says `pipe/docker_engine` not found | Open **Docker Desktop** and wait until the bottom-left indicator says **Engine running**, then retry. |
+| Forgot Admin password | Open `adminconfig.json` in Notepad, remove `"admin_password_hash"`, set `"admin_password": "newpass"`, and save. |

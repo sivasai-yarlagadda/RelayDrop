@@ -19,6 +19,8 @@
     reviewerName: safeStoreGet(window.sessionStorage, "relaydrop_reviewer", "Reviewer"),
     adminToken: safeStoreGet(window.sessionStorage, "relaydrop_admin_token", ""),
     adminUser: safeStoreGet(window.sessionStorage, "relaydrop_admin_user", "admin"),
+    appMode: "office",
+    pickedMode: "office",
   };
 
   function $(id) { return document.getElementById(id); }
@@ -115,25 +117,161 @@
     btn.addEventListener("click", () => switchTab(btn.dataset.tab));
   });
 
+
+  // ---------- HOME / OFFICE MODE & STARTUP SETUP ----------
+  function applyAppMode(mode, switchToDefaultTab) {
+    const clean = mode === "home" ? "home" : "office";
+    state.appMode = clean;
+    document.documentElement.setAttribute("data-mode", clean);
+
+    const badge = $("modeBadge");
+    if (badge) badge.textContent = clean === "home" ? "Home" : "Office";
+    const sub = $("brandSubtitle");
+    if (sub) {
+      sub.textContent =
+        clean === "home"
+          ? "Fast Offline Wi-Fi & LAN File Sharing"
+          : "Office Document Handoff & Approval Hub";
+    }
+    const trackSub = $("trackSubtitle");
+    if (trackSub) {
+      trackSub.innerHTML =
+        clean === "home"
+          ? "Enter your share code (e.g., <code>QCK-9M4R</code>) to preview or download files."
+          : "Enter a Tracking ID (e.g., <code>DOC-7K2P</code> or <code>QCK-9M4R</code>) to download files, preview documents, or submit revisions.";
+    }
+    document.title =
+      clean === "home"
+        ? "RelayDrop Home — Local File Sharing"
+        : "RelayDrop Office — Document Handoff & Approval";
+    const qTab = $("quickTabLabel");
+    if (qTab) qTab.textContent = clean === "home" ? "Quick Share" : "Instant Share";
+    const qHead = $("quickHeading");
+    if (qHead) qHead.textContent = clean === "home" ? "Quick Share" : "Instant Share";
+    const qName = $("quickName");
+    if (qName) qName.placeholder = clean === "home" ? "e.g., Living Room Laptop" : "e.g., Workstation PC";
+    const qNote = $("quickNote");
+    if (qNote) qNote.placeholder = clean === "home" ? "e.g., Weekend photos" : "e.g., Meeting slides or archive";
+
+    const nav = $("tabsNav");
+    const officeTabBtn = document.querySelector('.tab-btn[data-tab="office"]');
+    const reviewerTabBtn = document.querySelector('.tab-btn[data-tab="reviewer"]');
+
+    if (clean === "home") {
+      nav.classList.add("home-tabs");
+      if (officeTabBtn) officeTabBtn.classList.add("hidden");
+      if (reviewerTabBtn) reviewerTabBtn.classList.add("hidden");
+      if (switchToDefaultTab) switchTab("quick");
+    } else {
+      nav.classList.remove("home-tabs");
+      if (officeTabBtn) officeTabBtn.classList.remove("hidden");
+      if (reviewerTabBtn) reviewerTabBtn.classList.remove("hidden");
+      if (switchToDefaultTab) switchTab("office");
+    }
+  }
+
+  function setPickedSetupMode(mode) {
+    state.pickedMode = mode === "home" ? "home" : "office";
+    $("pickHomeBtn").classList.toggle("selected", state.pickedMode === "home");
+    $("pickOfficeBtn").classList.toggle("selected", state.pickedMode === "office");
+    // Live theme preview while choosing!
+    document.documentElement.setAttribute("data-mode", state.pickedMode);
+  }
+
+  function openSetupModal(allowCancel) {
+    const info = state.info || {};
+    const curDomain = String(info.local_domain || "relaydrop.local").replace(/\.local$/i, "");
+    $("setupDomain").value = curDomain;
+    $("setupPort").value = String(info.port || 8000);
+    $("setupPort").disabled = Boolean(info.in_docker);
+    $("setupPort").title = info.in_docker ? "Port is set by Docker (use start_docker.bat or docker-compose.yml)" : "Enter any port 1-65535";
+    setPickedSetupMode(info.app_mode || state.appMode || "office");
+    $("setupErr").classList.add("hidden");
+    $("cancelSetupBtn").classList.toggle("hidden", !allowCancel);
+    $("setupOverlay").classList.remove("hidden");
+  }
+
+  $("pickHomeBtn").addEventListener("click", () => setPickedSetupMode("home"));
+  $("pickOfficeBtn").addEventListener("click", () => setPickedSetupMode("office"));
+  $("openSetupBtn").addEventListener("click", () => openSetupModal(true));
+  $("cancelSetupBtn").addEventListener("click", () => {
+    $("setupOverlay").classList.add("hidden");
+    document.documentElement.setAttribute("data-mode", state.appMode);
+  });
+
+  $("setupForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const errEl = $("setupErr");
+    errEl.classList.add("hidden");
+    const btn = $("launchWorkspaceBtn");
+    btn.disabled = true;
+    btn.textContent = "Launching...";
+
+    const local_domain = $("setupDomain").value.trim() || "relaydrop";
+    const port = parseInt($("setupPort").value.trim(), 10);
+    if (isNaN(port) || port < 1 || port > 65535) {
+      errEl.textContent = "Please enter a valid port number between 1 and 65535.";
+      errEl.classList.remove("hidden");
+      btn.disabled = false;
+      btn.textContent = "Launch Workspace";
+      return;
+    }
+
+    try {
+      const headers = { "Content-Type": "application/json" };
+      if (state.adminToken) headers["X-Admin-Token"] = state.adminToken;
+      const res = await fetch("/api/setup", {
+        method: "POST",
+        credentials: "same-origin",
+        headers,
+        body: JSON.stringify({ app_mode: state.pickedMode, local_domain, port }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Could not save setup");
+
+      if (data.restarting && data.redirect_url) {
+        const delayMs = (state.info && state.info.in_docker) ? 3500 : 1300;
+        showToast("Switching to port " + port + "... Redirecting...");
+        setTimeout(() => { window.location.href = data.redirect_url; }, delayMs);
+        return;
+      }
+
+      $("setupOverlay").classList.add("hidden");
+      applyAppMode(data.app_mode, !new URLSearchParams(window.location.search).get("code"));
+      await loadInfo(false);
+      showToast((data.app_mode === "home" ? "Home" : "Office") + " workspace active (" + data.local_domain + ")");
+    } catch (err) {
+      errEl.textContent = err.message;
+      errEl.classList.remove("hidden");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Launch Workspace";
+    }
+  });
+
   // ---------- NETWORK INFO ----------
-  async function loadInfo() {
+  async function loadInfo(isInitial) {
     try {
       const res = await fetch("/api/info");
       const data = await res.json();
       state.info = data;
       const pills = [];
-      if (data.local_domain_url) {
+      if (!data.in_docker && data.local_domain_url) {
         pills.push(
           `<span class="pill" data-copy="${esc(data.local_domain_url)}" title="Click to copy local domain">Local: <strong>${esc(data.local_domain_url)}</strong></span>`
         );
       }
-      const seenKinds = new Set();
-      (data.interfaces || []).forEach((iface) => {
-        if (seenKinds.has(iface.kind)) return;
-        seenKinds.add(iface.kind);
-        const tag = iface.kind === "wifi" ? "Wi-Fi" : "LAN";
+      const wifiList = (data.interfaces || []).filter((i) => i.kind === "wifi");
+      const lanList = (data.interfaces || []).filter((i) => i.kind !== "wifi");
+      if (wifiList.length) {
         pills.push(
-          `<span class="pill" data-copy="${esc(iface.url)}" title="Click to copy ${tag} URL">${tag}: <strong>${esc(iface.url)}</strong></span>`
+          `<span class="pill" data-copy="${esc(wifiList[0].url)}" title="Click to copy Wi-Fi URL">Wi-Fi: <strong>${esc(wifiList[0].url)}</strong></span>`
+        );
+      }
+      lanList.forEach((iface, idx) => {
+        const label = lanList.length > 1 ? `LAN ${idx + 1}` : "LAN";
+        pills.push(
+          `<span class="pill" data-copy="${esc(iface.url)}" title="Click to copy Ethernet URL">${label}: <strong>${esc(iface.url)}</strong></span>`
         );
       });
       const container = $("networkPills");
@@ -142,6 +280,16 @@
         el.addEventListener("click", () => copyText(el.dataset.copy, "Copied URL: " + el.dataset.copy));
       });
       $("quickLimitHint").textContent = `Max upload size: ${data.max_file_size_mb} MB`;
+      if (state.adminToken) {
+        $("openSetupBtn").classList.remove("hidden");
+      } else {
+        $("openSetupBtn").classList.add("hidden");
+      }
+      const hasUrlCode = Boolean(new URLSearchParams(window.location.search).get("code"));
+      applyAppMode(data.app_mode || "office", Boolean(isInitial && !hasUrlCode));
+      if (isInitial && data.setup_required && (data.is_host_client || data.in_docker) && !hasUrlCode) {
+        openSetupModal(false);
+      }
     } catch {
       $("networkPills").innerHTML = `<span class="pill">Offline LAN Ready</span>`;
     }
@@ -404,12 +552,12 @@
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
           <span class="code-display" style="font-size:24px;margin:0;">${esc(meta.code)}</span>
           <span class="${badgeClass(meta.status)}">${esc(meta.status)}</span>
-          ${meta.mode === "office" ? `<span class="${badgeClass(meta.urgency)}">${esc(meta.urgency)}</span>` : `<span class="badge badge-Low">Quick Share</span>`}
+          ${meta.mode === "office" ? `<span class="${badgeClass(meta.urgency)}">${esc(meta.urgency)}</span>` : `<span class="badge badge-Low">Instant Share</span>`}
         </div>
         <button class="btn btn-secondary btn-sm" id="refreshTrackBtn">Refresh Status</button>
       </div>
       <div class="meta-line">
-        Submitted by <strong>${esc(u.name || "Home User")}</strong>
+        Submitted by <strong>${esc(u.name || "Guest")}</strong>
         ${u.employee_id ? `(${esc(u.employee_id)})` : ""}
         ${u.department ? ` &bull; Dept: <strong>${esc(u.department)}</strong>` : ""}
         &bull; Downloads: <strong>${meta.download_count || 0}</strong>
@@ -537,13 +685,13 @@
                 <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
                   <strong style="font-family:ui-monospace,Consolas,monospace;font-size:15px;">${esc(m.code)}</strong>
                   <span class="${badgeClass(m.status)}">${esc(m.status)}</span>
-                  ${m.mode === "office" ? `<span class="${badgeClass(m.urgency)}">${esc(m.urgency)}</span>` : `<span class="badge badge-Low">Quick Share</span>`}
+                  ${m.mode === "office" ? `<span class="${badgeClass(m.urgency)}">${esc(m.urgency)}</span>` : `<span class="badge badge-Low">Instant Share</span>`}
                   <small style="color:var(--muted);">v${m.current_version}</small>
                 </div>
                 <small style="color:var(--muted);">${fmtDate(m.created_at)}</small>
               </div>
               <div class="meta-line">
-                <strong>${esc(u.name || "Home User")}</strong>
+                <strong>${esc(u.name || "Guest")}</strong>
                 ${u.employee_id ? `(${esc(u.employee_id)})` : ""}
                 ${u.department ? ` &bull; ${esc(u.department)}` : ""}
                 ${m.note ? ` &bull; "${esc(m.note)}"` : ""}
@@ -643,6 +791,7 @@
     $("adminGate").classList.add("hidden");
     $("adminDashboard").classList.remove("hidden");
     $("adminNewUser").value = state.adminUser || "admin";
+    $("openSetupBtn").classList.remove("hidden");
     loadAdminTracks();
   }
 
@@ -685,6 +834,7 @@
     safeStoreRemove(window.sessionStorage, "relaydrop_admin_token");
     $("adminDashboard").classList.add("hidden");
     $("adminGate").classList.remove("hidden");
+    $("openSetupBtn").classList.add("hidden");
   });
 
   async function loadAdminTracks() {
@@ -711,7 +861,7 @@
       $("adminStats").innerHTML = `
         <div class="stat-card"><div class="num" style="color:var(--primary);">${c.total || 0}</div><div class="lbl">Total Tracks</div></div>
         <div class="stat-card"><div class="num" style="color:var(--purple);">${c.office || 0}</div><div class="lbl">Office Docs</div></div>
-        <div class="stat-card"><div class="num" style="color:var(--success);">${c.quick || 0}</div><div class="lbl">Quick Shares</div></div>
+        <div class="stat-card"><div class="num" style="color:var(--success);">${c.quick || 0}</div><div class="lbl">Instant Shares</div></div>
         <div class="stat-card"><div class="num">${fmtBytes(data.total_bytes || 0)}</div><div class="lbl">Disk Used</div></div>
       `;
 
@@ -728,8 +878,8 @@
           return `
             <tr>
               <td><strong style="font-family:ui-monospace,Consolas,monospace;">${esc(m.code)}</strong><br/><small style="color:var(--muted);">v${m.current_version}</small></td>
-              <td>${m.mode === "office" ? `<span class="badge badge-In-Review">Office</span>` : `<span class="badge badge-Low">Home</span>`}</td>
-              <td><strong>${esc(u.name || "Home User")}</strong>${u.employee_id ? ` <small style="color:var(--muted);">(${esc(u.employee_id)})</small>` : ""}${u.department ? `<br/><small style="color:var(--muted);">${esc(u.department)}</small>` : ""}</td>
+              <td>${m.mode === "office" ? `<span class="badge badge-In-Review">Office</span>` : `<span class="badge badge-Low">Instant</span>`}</td>
+              <td><strong>${esc(u.name || "Guest")}</strong>${u.employee_id ? ` <small style="color:var(--muted);">(${esc(u.employee_id)})</small>` : ""}${u.department ? `<br/><small style="color:var(--muted);">${esc(u.department)}</small>` : ""}</td>
               <td><span class="${badgeClass(m.status)}">${esc(m.status)}</span></td>
               <td>${fileCount} file(s)<br/><small style="color:var(--muted);">${fmtBytes(m.total_size_bytes || 0)}</small></td>
               <td>${m.download_count || 0}${m.one_time ? `<br/><small style="color:var(--danger);">1-time</small>` : ""}</td>
@@ -827,7 +977,7 @@
   });
 
   // ---------- INIT ----------
-  loadInfo();
+  loadInfo(true);
   if (state.reviewerPin) {
     $("reviewerGate").classList.add("hidden");
     $("reviewerDashboard").classList.remove("hidden");

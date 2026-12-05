@@ -41,6 +41,7 @@ DEFAULT_CONFIG = {
     "host": "0.0.0.0",
     "port": 8000,
     "local_domain": "relaydrop",
+    "app_mode": "office",
     "upload_dir": "uploads",
     "log_file": "activity_log.csv",
     "reviewer_pin": "1234",
@@ -140,7 +141,67 @@ def check_admin_credentials(username: str, password: str) -> bool:
 
 ACTIVE_MDNS_DOMAIN = f"{CONFIG.get('local_domain', 'dochub')}.local"
 MDNS_ACTIVE = False
+MDNS_RESPONDER = None
+SERVER_REF = None
+SETUP_COMPLETED = False
+IN_DOCKER = os.environ.get("RELAYDROP_IN_DOCKER", "").lower() in ("1", "true", "yes")
 
+
+def is_host_or_docker_gateway(client_ip: str) -> bool:
+    if client_ip in ("127.0.0.1", "::1", "localhost"):
+        return True
+    # Also treat requests originating from any of this host PC's own Wi-Fi or Ethernet IPs as host
+    try:
+        own_ips = {i["ip"] for i in detect_network_interfaces()}
+        if client_ip in own_ips:
+            return True
+    except Exception:
+        pass
+    if IN_DOCKER:
+        # Docker Desktop on Windows/Mac forwards localhost via bridge gateway IPs (e.g. 172.x.x.1, 192.168.65.x)
+        if client_ip.startswith("172.") or client_ip.startswith("192.168.65.") or client_ip.endswith(".1"):
+            return True
+    return False
+
+
+
+
+def restart_mdns(domain_label: str):
+    global ACTIVE_MDNS_DOMAIN, MDNS_ACTIVE, MDNS_RESPONDER
+    if MDNS_RESPONDER is not None:
+        try:
+            MDNS_RESPONDER.stop()
+        except Exception:
+            pass
+    mdns = MDNSResponder(
+        domain_label,
+        lambda: [i["ip"] for i in detect_network_interfaces()],
+    )
+    MDNS_RESPONDER = mdns
+    ACTIVE_MDNS_DOMAIN = mdns.hostname
+    MDNS_ACTIVE = mdns.start()
+    return MDNS_ACTIVE
+
+
+def schedule_port_restart(new_port: int):
+    def _do_restart():
+        time.sleep(0.4)
+        if MDNS_RESPONDER is not None:
+            try:
+                MDNS_RESPONDER.stop()
+            except Exception:
+                pass
+        if SERVER_REF is not None:
+            try:
+                SERVER_REF.shutdown()
+                SERVER_REF.server_close()
+            except Exception:
+                pass
+        os.execv(
+            sys.executable,
+            [sys.executable, str(Path(__file__).resolve()), "--skip-setup", "--no-browser", "--port", str(new_port)],
+        )
+    threading.Thread(target=_do_restart, daemon=True).start()
 
 def resolve_path(path_str: str) -> Path:
     p = Path(path_str)
@@ -248,19 +309,19 @@ def parse_windows_ipconfig(out: str):
     if current:
         adapters.append(current)
 
+    # Keep ALL physical non-virtual adapters (both Wi-Fi and static-IP Ethernet without gateway)
     physical = [a for a in adapters if not a["is_virtual"] and a["ips"]]
-    with_gw = [a for a in physical if a["has_gateway"]]
-    chosen = with_gw if with_gw else physical
+    # Sort Wi-Fi / gateway adapters first, then Ethernet static IPs
+    physical.sort(key=lambda a: (0 if a["has_gateway"] else 1, 0 if a["kind"] == "wifi" else 1))
 
     interfaces = []
     seen_ips = set()
-    for a in chosen:
-        # Take the primary IPv4 per physical adapter so secondary aliases don't flood the UI
-        ip_val = a["ips"][0]
-        if ip_val not in seen_ips:
-            seen_ips.add(ip_val)
-            subnet = str(ipaddress.ip_network(f"{ip_val}/24", strict=False))
-            interfaces.append({"name": a["name"], "kind": a["kind"], "ip": ip_val, "subnet": subnet})
+    for a in physical:
+        for ip_val in a["ips"]:
+            if ip_val not in seen_ips:
+                seen_ips.add(ip_val)
+                subnet = str(ipaddress.ip_network(f"{ip_val}/24", strict=False))
+                interfaces.append({"name": a["name"], "kind": a["kind"], "ip": ip_val, "subnet": subnet})
     return interfaces
 
 
@@ -597,6 +658,9 @@ class RelayDropHandler(BaseHTTPRequestHandler):
         parsed = urllib.parse.urlparse(self.path)
         path = parsed.path
 
+        if path == "/api/setup":
+            return self.handle_setup()
+
         if path == "/api/upload":
             return self.handle_upload()
 
@@ -646,9 +710,29 @@ class RelayDropHandler(BaseHTTPRequestHandler):
 
     # ---------- HANDLERS ----------
     def handle_info(self):
-        port = CONFIG["port"]
+        env_pub_port = os.environ.get("RELAYDROP_PUBLIC_PORT", "").strip()
+        port = int(env_pub_port) if (IN_DOCKER and env_pub_port.isdigit()) else int(CONFIG["port"])
         hostname = socket.gethostname()
-        interfaces = detect_network_interfaces()
+        env_host_ips = os.environ.get("RELAYDROP_HOST_IPS", "").strip()
+        env_host_ip = os.environ.get("RELAYDROP_HOST_IP", "").strip()
+        if IN_DOCKER and env_host_ips:
+            interfaces = []
+            for entry in env_host_ips.split(","):
+                entry = entry.strip()
+                if not entry:
+                    continue
+                if ":" in entry:
+                    kind, ip_val = entry.split(":", 1)
+                else:
+                    kind, ip_val = "lan", entry
+                kind = "wifi" if kind.strip().lower() == "wifi" else "lan"
+                ip_val = ip_val.strip()
+                if ip_val:
+                    interfaces.append({"name": "Host Wi-Fi" if kind == "wifi" else "Host Ethernet", "kind": kind, "ip": ip_val, "subnet": ""})
+        elif IN_DOCKER and env_host_ip:
+            interfaces = [{"name": "Host Network", "kind": "wifi", "ip": env_host_ip, "subnet": ""}]
+        else:
+            interfaces = detect_network_interfaces()
         urls = []
         for iface in interfaces:
             urls.append(
@@ -677,8 +761,88 @@ class RelayDropHandler(BaseHTTPRequestHandler):
                 "max_file_size_mb": CONFIG.get("max_file_size_mb", 200),
                 "interfaces": urls,
                 "distinct_wifi_lan_subnets": distinct_subnets,
+                "app_mode": CONFIG.get("app_mode", "office"),
+                "setup_required": not SETUP_COMPLETED,
+                "is_host_client": is_host_or_docker_gateway(self.client_address[0]),
+                "in_docker": IN_DOCKER,
             }
         )
+
+
+    def handle_setup(self):
+        global SETUP_COMPLETED
+        is_host = is_host_or_docker_gateway(self.client_address[0])
+        is_admin = self.check_admin_token()
+        if SETUP_COMPLETED:
+            if not is_admin:
+                return self.send_error_json(
+                    "Only a signed-in Admin can change Mode, Domain, or Port.",
+                    HTTPStatus.UNAUTHORIZED,
+                )
+        else:
+            if not is_host and not is_admin:
+                return self.send_error_json(
+                    "Initial setup must be completed from the host PC or by an Admin.",
+                    HTTPStatus.FORBIDDEN,
+                )
+        try:
+            data = json.loads(self.read_body().decode("utf-8") or "{}")
+        except Exception:
+            return self.send_error_json("Invalid JSON payload.", HTTPStatus.BAD_REQUEST)
+
+        app_mode = str(data.get("app_mode", CONFIG.get("app_mode", "office"))).strip().lower()
+        if app_mode not in ("home", "office"):
+            return self.send_error_json("app_mode must be 'home' or 'office'.", HTTPStatus.BAD_REQUEST)
+
+        domain_label = sanitize_domain_label(str(data.get("local_domain", CONFIG.get("local_domain", "relaydrop"))))
+        old_port = int(CONFIG.get("port", 8000))
+        try:
+            new_port = int(data.get("port", old_port))
+        except (TypeError, ValueError):
+            return self.send_error_json("Port must be a valid number between 1 and 65535.", HTTPStatus.BAD_REQUEST)
+        if not (1 <= new_port <= 65535):
+            return self.send_error_json("Port must be between 1 and 65535.", HTTPStatus.BAD_REQUEST)
+
+        env_pub_port = os.environ.get("RELAYDROP_PUBLIC_PORT", "").strip()
+        active_port = int(env_pub_port) if (IN_DOCKER and env_pub_port.isdigit()) else old_port
+        if IN_DOCKER:
+            new_port = active_port
+            port_changed = False
+        else:
+            port_changed = new_port != old_port
+        domain_changed = domain_label != sanitize_domain_label(CONFIG.get("local_domain", "relaydrop"))
+
+        CONFIG["app_mode"] = app_mode
+        CONFIG["local_domain"] = domain_label
+        CONFIG["port"] = new_port
+        save_config(CONFIG)
+        SETUP_COMPLETED = True
+
+        if domain_changed or MDNS_RESPONDER is None:
+            restart_mdns(domain_label)
+
+        append_csv_log(
+            "SETUP",
+            "-",
+            app_mode,
+            "Host" if is_host else "Admin",
+            f"Mode={app_mode} | Domain={domain_label}.local | Port={new_port}",
+            self.client_address[0],
+        )
+
+        redirect_url = f"http://localhost:{new_port}" if port_changed else ""
+        self.send_json(
+            {
+                "ok": True,
+                "app_mode": app_mode,
+                "local_domain": f"{domain_label}.local",
+                "port": new_port,
+                "restarting": port_changed,
+                "redirect_url": redirect_url,
+            }
+        )
+        if port_changed and not IN_DOCKER and SERVER_REF is not None:
+            schedule_port_restart(new_port)
 
     def handle_upload(self):
         try:
@@ -715,7 +879,7 @@ class RelayDropHandler(BaseHTTPRequestHandler):
             if urgency not in URGENCY_RANK:
                 urgency = "Normal"
         else:
-            name = name or "Home User"
+            name = name or "Guest"
             urgency = "Normal"
 
         one_time = fields.get("one_time", "false").lower() in ("true", "1", "yes", "on")
@@ -1259,85 +1423,49 @@ def print_startup_banner(port: int):
 
 
 def main():
-    global ACTIVE_MDNS_DOMAIN, MDNS_ACTIVE
+    global SETUP_COMPLETED, SERVER_REF
 
-    parser = argparse.ArgumentParser(description="RelayDrop Server")
-    parser.add_argument("--no-prompt", action="store_true", help="Skip the interactive local domain prompt")
+    parser = argparse.ArgumentParser(description="RelayDrop Server v2")
+    parser.add_argument("--skip-setup", action="store_true", help="Skip the browser startup wizard and use saved config.json")
+    parser.add_argument("--no-prompt", action="store_true", help="Alias for --skip-setup")
     parser.add_argument("--no-browser", action="store_true", help="Do not auto-open the web browser")
     parser.add_argument("--domain", type=str, default="", help="Override local domain name (without .local)")
+    parser.add_argument("--mode", type=str, default="", help="Override mode ('home' or 'office')")
     parser.add_argument("--port", type=int, default=0, help="Override listening port")
     args = parser.parse_args()
 
     if args.port > 0:
         CONFIG["port"] = args.port
-
-    saved_label = sanitize_domain_label(CONFIG.get("local_domain", "relaydrop"))
-    saved_port = int(CONFIG.get("port", 8000))
     if args.domain:
-        chosen_label = sanitize_domain_label(args.domain)
-    elif not args.no_prompt and sys.stdin.isatty():
-        print("=" * 66)
-        print("  RelayDrop Startup")
-        print("=" * 66)
-        try:
-            raw = input(f"  Enter your local domain name [press Enter for '{saved_label}']: ").strip()
-        except EOFError:
-            raw = ""
-        chosen_label = sanitize_domain_label(raw) if raw else saved_label
+        CONFIG["local_domain"] = sanitize_domain_label(args.domain)
+    if args.mode in ("home", "office"):
+        CONFIG["app_mode"] = args.mode
+    if args.skip_setup or args.no_prompt:
+        SETUP_COMPLETED = True
 
-        changed = False
-        if chosen_label != saved_label:
-            CONFIG["local_domain"] = chosen_label
-            changed = True
-
-        if args.port <= 0:
-            try:
-                raw_port = input(f"  Enter port number [press Enter for '{saved_port}']: ").strip()
-            except EOFError:
-                raw_port = ""
-            if raw_port:
-                try:
-                    p_val = int(raw_port)
-                    if 1 <= p_val <= 65535:
-                        if p_val != saved_port:
-                            CONFIG["port"] = p_val
-                            changed = True
-                    else:
-                        print(f"  [WARN] Port must be between 1 and 65535; keeping {saved_port}.")
-                except ValueError:
-                    print(f"  [WARN] Invalid port '{raw_port}'; keeping {saved_port}.")
-
-        if changed:
-            save_config(CONFIG)
-    else:
-        chosen_label = saved_label
-
+    chosen_label = sanitize_domain_label(CONFIG.get("local_domain", "relaydrop"))
     host = CONFIG.get("host", "0.0.0.0")
     port = int(CONFIG.get("port", 8000))
 
-    mdns = MDNSResponder(
-        chosen_label,
-        lambda: [i["ip"] for i in detect_network_interfaces()],
-    )
-    ACTIVE_MDNS_DOMAIN = mdns.hostname
-    MDNS_ACTIVE = mdns.start()
-
+    restart_mdns(chosen_label)
     run_cleanup_once()
     t = threading.Thread(target=cleanup_worker, daemon=True)
     t.start()
 
     server = QuietThreadingHTTPServer((host, port), RelayDropHandler)
+    SERVER_REF = server
     print_startup_banner(port)
 
     if not args.no_browser:
-        open_url = f"http://{ACTIVE_MDNS_DOMAIN}:{port}" if MDNS_ACTIVE else f"http://localhost:{port}"
-        threading.Timer(0.8, lambda: webbrowser.open(open_url)).start()
+        open_url = f"http://localhost:{port}"
+        threading.Timer(0.6, lambda: webbrowser.open(open_url)).start()
 
     try:
         server.serve_forever()
     except KeyboardInterrupt:
         print("\n[INFO] Shutting down RelayDrop cleanly...")
-        mdns.stop()
+        if MDNS_RESPONDER is not None:
+            MDNS_RESPONDER.stop()
         server.server_close()
 
 

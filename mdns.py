@@ -118,9 +118,22 @@ class MDNSResponder:
                 except OSError:
                     pass
             sock.bind(("", MDNS_PORT))
-            mreq = struct.pack("4s4s", socket.inet_aton(MDNS_ADDR), socket.inet_aton("0.0.0.0"))
-            sock.setsockopt(socket.IPPROTO_IP, socket.IP_ADD_MEMBERSHIP, mreq)
             sock.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_TTL, 255)
+            try:
+                sock.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_LOOP, 1)
+            except OSError:
+                pass
+            joined = False
+            for ip in (self.ip_provider() or []):
+                try:
+                    mreq = struct.pack("4s4s", socket.inet_aton(MDNS_ADDR), socket.inet_aton(ip))
+                    sock.setsockopt(socket.IPPROTO_IP, socket.IP_ADD_MEMBERSHIP, mreq)
+                    joined = True
+                except OSError:
+                    pass
+            if not joined:
+                mreq = struct.pack("4s4s", socket.inet_aton(MDNS_ADDR), socket.inet_aton("0.0.0.0"))
+                sock.setsockopt(socket.IPPROTO_IP, socket.IP_ADD_MEMBERSHIP, mreq)
             sock.settimeout(1.0)
             self._sock = sock
             self.active = True

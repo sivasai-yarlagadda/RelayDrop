@@ -64,9 +64,11 @@ class TestRelayDropEndToEnd(unittest.TestCase):
         cls.orig_upload_dir = server.UPLOAD_DIR
         cls.orig_log_file = server.LOG_FILE
         cls.orig_admin_cfg = server.ADMIN_CONFIG_PATH
+        cls.orig_config_path = server.CONFIG_PATH
         server.UPLOAD_DIR = cls.tmp_dir / "uploads"
         server.LOG_FILE = cls.tmp_dir / "activity_log.csv"
         server.ADMIN_CONFIG_PATH = cls.tmp_dir / "adminconfig.json"
+        server.CONFIG_PATH = cls.tmp_dir / "config.json"
         server.save_admin_config({"admin_username": "admin", "admin_password": "admin123", "allow_password_change_in_ui": True})
         server.UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
         server.CONFIG["reviewer_pin"] = "9876"
@@ -84,6 +86,7 @@ class TestRelayDropEndToEnd(unittest.TestCase):
         server.UPLOAD_DIR = cls.orig_upload_dir
         server.LOG_FILE = cls.orig_log_file
         server.ADMIN_CONFIG_PATH = cls.orig_admin_cfg
+        server.CONFIG_PATH = cls.orig_config_path
         shutil.rmtree(cls.tmp_dir, ignore_errors=True)
 
     def _req(self, method, path, body=None, headers=None):
@@ -273,12 +276,54 @@ Wireless LAN adapter Wi-Fi:
    Default Gateway . . . . . . . . . : 192.168.0.1
 
 Ethernet adapter Ethernet:
+   IPv4 Address. . . . . . . . . . . : 192.168.111.100
    IPv4 Address. . . . . . . . . . . : 192.168.150.200
-   Default Gateway . . . . . . . . . : 192.168.150.1
+   Default Gateway . . . . . . . . . :
 """
         ifaces = server.parse_windows_ipconfig(sample)
         ips = [i["ip"] for i in ifaces]
-        self.assertEqual(ips, ["192.168.0.109", "192.168.150.200"])
+        self.assertEqual(ips, ["192.168.0.109", "192.168.111.100", "192.168.150.200"])
+
+
+
+    def test_05_ui_setup_home_and_office_modes(self):
+        # Switch to Home mode + custom local domain from host (127.0.0.1)
+        payload = json.dumps({"app_mode": "home", "local_domain": "myhome", "port": server.CONFIG["port"]}).encode()
+        status, raw, _ = self._req("POST", "/api/setup", payload, {"Content-Type": "application/json"})
+        self.assertEqual(status, 200)
+        data = json.loads(raw)
+        self.assertEqual(data["app_mode"], "home")
+        self.assertEqual(data["local_domain"], "myhome.local")
+
+        # /api/info reflects Home mode and setup_required=False
+        status, raw, _ = self._req("GET", "/api/info")
+        self.assertEqual(status, 200)
+        info = json.loads(raw)
+        self.assertEqual(info["app_mode"], "home")
+        self.assertFalse(info["setup_required"])
+
+        # Switching mode after initial setup WITHOUT Admin token must fail (401)
+        payload2 = json.dumps({"app_mode": "office", "local_domain": "relaydrop", "port": server.CONFIG["port"]}).encode()
+        status, _, _ = self._req("POST", "/api/setup", payload2, {"Content-Type": "application/json"})
+        self.assertEqual(status, 401)
+
+        # Sign in as Admin and switch back to Office mode (200)
+        status, raw, _ = self._req(
+            "POST",
+            "/api/admin/auth",
+            json.dumps({"username": "admin", "password": "NewSecret99!"}).encode(),
+            {"Content-Type": "application/json"},
+        )
+        self.assertEqual(status, 200)
+        admin_token = json.loads(raw)["token"]
+        status, raw, _ = self._req(
+            "POST",
+            "/api/setup",
+            payload2,
+            {"Content-Type": "application/json", "X-Admin-Token": admin_token},
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual(json.loads(raw)["app_mode"], "office")
 
 
 if __name__ == "__main__":

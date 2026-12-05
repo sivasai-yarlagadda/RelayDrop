@@ -1,0 +1,49 @@
+services:
+  # Default: launches with the interactive browser Setup Wizard (choose Home or Office in UI)
+  relaydrop:
+    build: .
+    container_name: relaydrop
+    environment:
+      - RELAYDROP_PUBLIC_PORT=${RELAYDROP_PORT:-8000}
+      - RELAYDROP_HOST_IPS=${RELAYDROP_HOST_IPS:-}
+    ports:
+      - "${RELAYDROP_PORT:-8000}:8000"
+    volumes:
+      - ./uploads:/app/uploads
+      - ./config.json:/app/config.json
+      - ./adminconfig.json:/app/adminconfig.json
+    restart: unless-stopped
+
+  # Isolated Home Mode container: docker compose --profile home up -d
+  relaydrop-home:
+    build: .
+    profiles: ["home"]
+    container_name: relaydrop-home
+    command: ["--skip-setup", "--mode", "home", "--domain", "homeshare", "--port", "8000"]
+    environment:
+      - RELAYDROP_PUBLIC_PORT=${RELAYDROP_HOME_PORT:-8000}
+      - RELAYDROP_HOST_IPS=${RELAYDROP_HOST_IPS:-}
+    ports:
+      - "${RELAYDROP_HOME_PORT:-8000}:8000"
+    volumes:
+      - ./home_data/uploads:/app/uploads
+      - ./config.json:/app/config.json
+      - ./adminconfig.json:/app/adminconfig.json
+    restart: unless-stopped
+
+  # Isolated Office Mode container: docker compose --profile office up -d
+  relaydrop-office:
+    build: .
+    profiles: ["office"]
+    container_name: relaydrop-office
+    command: ["--skip-setup", "--mode", "office", "--domain", "officedrop", "--port", "8000"]
+    environment:
+      - RELAYDROP_PUBLIC_PORT=${RELAYDROP_OFFICE_PORT:-8080}
+      - RELAYDROP_HOST_IPS=${RELAYDROP_HOST_IPS:-}
+    ports:
+      - "${RELAYDROP_OFFICE_PORT:-8080}:8000"
+    volumes:
+      - ./office_data/uploads:/app/uploads
+      - ./config.json:/app/config.json
+      - ./adminconfig.json:/app/adminconfig.json
+    restart: unless-stopped

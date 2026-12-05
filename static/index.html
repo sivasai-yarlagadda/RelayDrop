@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>RelayDrop — Local File Share &amp; Approval Hub</title>
   <link rel="icon" href="/static/logo.svg" type="image/svg+xml" />
-  <link rel="stylesheet" href="/static/styles.css?v=2" />
+  <link rel="stylesheet" href="/static/styles.css?v=3" />
 </head>
 <body>
   <header class="topbar">
@@ -13,14 +13,15 @@
       <div class="brand">
         <img src="/static/logo.svg" alt="RelayDrop Logo" class="brand-logo" />
         <div>
-          <h1>RelayDrop <span class="lan-dot" title="LAN Server Active"></span></h1>
-          <span>Offline Local File Transfer &amp; Document Approval</span>
+          <h1>RelayDrop <span class="mode-badge" id="modeBadge">Office</span> <span class="lan-dot" title="LAN Server Active"></span></h1>
+          <span id="brandSubtitle">Offline Local File Transfer &amp; Document Approval</span>
         </div>
       </div>
       <div class="topbar-right">
         <div class="net-pills" id="networkPills">
           <span class="pill">Detecting network...</span>
         </div>
+        <button class="btn btn-secondary btn-sm hidden" id="openSetupBtn" title="Switch Home / Office Mode or Port">Mode &amp; Setup</button>
         <button class="theme-btn" id="themeToggle" title="Toggle Light / Dark Mode" aria-label="Toggle theme">
           <svg id="themeIcon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
@@ -31,10 +32,10 @@
   </header>
 
   <main class="container">
-    <nav class="tabs-wrap" role="tablist">
+    <nav class="tabs-wrap" id="tabsNav" role="tablist">
       <button class="tab-btn active" data-tab="quick">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-        Quick Share
+        <span id="quickTabLabel">Instant Share</span>
       </button>
       <button class="tab-btn" data-tab="office">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
@@ -59,7 +60,7 @@
       <div class="card">
         <div class="card-header">
           <div>
-            <h2>Quick Share (Home &amp; Instant Transfer)</h2>
+            <h2 id="quickHeading">Instant Share</h2>
             <p class="subtext">Drop files to generate an instant code and QR for any laptop or phone on the same Wi-Fi or wired LAN.</p>
           </div>
         </div>
@@ -77,7 +78,7 @@
           <div class="grid-2">
             <div class="field">
               <label for="quickName">Sender Name (Optional)</label>
-              <input type="text" id="quickName" placeholder="e.g., Home Laptop" />
+              <input type="text" id="quickName" placeholder="e.g., Workstation PC" />
             </div>
             <div class="field">
               <label for="quickExpiry">Keep Available For</label>
@@ -97,7 +98,7 @@
             </div>
             <div class="field">
               <label for="quickNote">Short Note (Optional)</label>
-              <input type="text" id="quickNote" placeholder="e.g., Weekend photos" />
+              <input type="text" id="quickNote" placeholder="e.g., Meeting slides or zip archive" />
             </div>
           </div>
 
@@ -192,7 +193,7 @@
         <div class="card-header">
           <div>
             <h2>Track Status &amp; Download</h2>
-            <p class="subtext">Enter a Tracking ID (e.g., <code>DOC-7K2P</code> or <code>QCK-9M4R</code>) to download files, preview documents, or submit revisions.</p>
+            <p class="subtext" id="trackSubtitle">Enter a Tracking ID (e.g., <code>DOC-7K2P</code> or <code>QCK-9M4R</code>) to download files, preview documents, or submit revisions.</p>
           </div>
         </div>
         <form id="trackForm" class="track-bar">
@@ -239,8 +240,8 @@
           <div class="filters-row">
             <select id="filterMode">
               <option value="office" selected>Office Handoffs</option>
-              <option value="all">All Uploads (Office + Home)</option>
-              <option value="quick">Quick Shares Only</option>
+              <option value="all">All Uploads (Handoffs + Instant Share)</option>
+              <option value="quick">Instant Shares Only</option>
             </select>
             <select id="filterStatus">
               <option value="">All Statuses</option>
@@ -270,7 +271,7 @@
         <div class="card-header">
           <div>
             <h2>Admin Console (All Tracks &amp; Security)</h2>
-            <p class="subtext">Sign in with your Admin credentials from <code>adminconfig.json</code> (default: <code>admin</code> / <code>admin123</code>) to view every upload across Home &amp; Office modes.</p>
+            <p class="subtext">Sign in with your Admin credentials from <code>adminconfig.json</code> (default: <code>admin</code> / <code>admin123</code>) to view and manage every active upload on this server.</p>
           </div>
         </div>
         <form id="adminLoginForm" class="track-bar">
@@ -286,7 +287,7 @@
           <div class="queue-head">
             <div>
               <h2>All Active Tracks</h2>
-              <p class="subtext">Complete view of every Quick Share and Office Handoff currently stored on disk.</p>
+              <p class="subtext" id="adminTracksSub">Complete view of all active tracks currently stored on disk.</p>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
               <button class="btn btn-secondary btn-sm" id="adminRefreshBtn">Refresh</button>
@@ -299,13 +300,13 @@
 
           <div class="filters-row">
             <select id="adminFilterMode">
-              <option value="all" selected>All Modes (Office + Home)</option>
+              <option value="all" selected>All Uploads</option>
               <option value="office">Office Handoffs Only</option>
-              <option value="quick">Quick Shares Only</option>
+              <option value="quick">Instant Shares Only</option>
             </select>
             <select id="adminFilterStatus">
               <option value="">All Statuses</option>
-              <option value="Active">Active (Quick Share)</option>
+              <option value="Active">Active (Instant Share)</option>
               <option value="Pending">Pending</option>
               <option value="In Review">In Review</option>
               <option value="Needs Revision">Needs Revision</option>
@@ -366,9 +367,62 @@
     </section>
   </main>
 
+
+  <!-- STARTUP WORKSPACE SETUP OVERLAY (UI replaces terminal prompts) -->
+  <div id="setupOverlay" class="setup-overlay hidden">
+    <div class="setup-card">
+      <div class="setup-head">
+        <img src="/static/logo.svg" alt="RelayDrop" class="brand-logo" />
+        <div>
+          <h2>Launch RelayDrop Workspace</h2>
+          <p class="subtext">Choose Home or Office mode and configure your local network address.</p>
+        </div>
+      </div>
+
+      <div class="mode-cards">
+        <button type="button" class="mode-card" id="pickHomeBtn" data-pick="home">
+          <div class="mc-title">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+            Home Mode
+          </div>
+          <p class="mc-desc">Clean emerald theme focused on fast Wi-Fi &amp; LAN file transfers, QR codes, and one-time drops.</p>
+        </button>
+
+        <button type="button" class="mode-card selected" id="pickOfficeBtn" data-pick="office">
+          <div class="mc-title">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+            Office Mode
+          </div>
+          <p class="mc-desc">Corporate indigo theme with Employee ID handoffs, v2 revisions, PIN Reviewer Queue, and full Admin audit.</p>
+        </button>
+      </div>
+
+      <form id="setupForm">
+        <div class="grid-2">
+          <div class="field">
+            <label for="setupDomain">Local Domain Name</label>
+            <div class="domain-input-wrap">
+              <input type="text" id="setupDomain" value="relaydrop" placeholder="relaydrop" required />
+              <span class="domain-suffix">.local</span>
+            </div>
+          </div>
+          <div class="field">
+            <label for="setupPort">Port Number</label>
+            <input type="text" id="setupPort" value="8000" placeholder="8000" required />
+          </div>
+        </div>
+        <p id="setupErr" style="color:var(--danger);font-size:13px;font-weight:600;margin:0 0 12px;" class="hidden"></p>
+        <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:6px;">
+          <button type="button" class="btn btn-secondary hidden" id="cancelSetupBtn">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="launchWorkspaceBtn">Launch Workspace</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <div id="toast" class="toast"></div>
 
   <script src="/static/qr.js"></script>
-  <script src="/static/app.js?v=2"></script>
+  <script src="/static/app.js?v=9"></script>
 </body>
 </html>
