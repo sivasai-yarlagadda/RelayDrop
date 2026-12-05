@@ -14,13 +14,15 @@ if %errorlevel% neq 0 (
 set /p RELAYDROP_PORT=Enter Docker port number [press Enter for 8000]: 
 if "%RELAYDROP_PORT%"=="" set RELAYDROP_PORT=8000
 
-for /f "usebackq delims=" %%i in (`powershell -NoProfile -Command "$ips = Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.InterfaceAlias -notmatch 'vEthernet|VMware|VirtualBox|Loopback|Bluetooth|WSL|Docker|Tailscale|ZeroTier' -and $_.IPAddress -notlike '127.*' -and $_.IPAddress -notlike '169.254.*' } | ForEach-Object { $k = if ($_.InterfaceAlias -match 'Wi-Fi|WiFi|Wireless|WLAN') { 'wifi' } else { 'lan' }; "$k`:$($_.IPAddress)" }; ($ips -join ',')"`) do set RELAYDROP_HOST_IPS=%%i
+set RELAYDROP_HOST_IPS=
+for /f "usebackq delims=" %%i in (`powershell -NoProfile -EncodedCommand JABiAGEAZAAgAD0AIAAnAHYARQB0AGgAZQByAG4AZQB0ACcALAAnAFYATQB3AGEAcgBlACcALAAnAFYAaQByAHQAdQBhAGwAQgBvAHgAJwAsACcATABvAG8AcABiAGEAYwBrACcALAAnAEIAbAB1AGUAdABvAG8AdABoACcALAAnAFcAUwBMACcALAAnAEQAbwBjAGsAZQByACcALAAnAFQAYQBpAGwAcwBjAGEAbABlACcALAAnAFoAZQByAG8AVABpAGUAcgAnAAoAJABvAHUAdAAgAD0AIABAACgAKQAKAGYAbwByAGUAYQBjAGgAIAAoACQAYQAgAGkAbgAgAEcAZQB0AC0ATgBlAHQASQBQAEEAZABkAHIAZQBzAHMAIAAtAEEAZABkAHIAZQBzAHMARgBhAG0AaQBsAHkAIABJAFAAdgA0ACkAIAB7AAoAIAAgACQAcwBrAGkAcAAgAD0AIAAkAGYAYQBsAHMAZQAKACAAIABmAG8AcgBlAGEAYwBoACAAKAAkAGIAIABpAG4AIAAkAGIAYQBkACkAIAB7AAoAIAAgACAAIABpAGYAIAAoACQAYQAuAEkAbgB0AGUAcgBmAGEAYwBlAEEAbABpAGEAcwAgAC0AbABpAGsAZQAgACIAKgAkAGIAKgAiACkAIAB7ACAAJABzAGsAaQBwACAAPQAgACQAdAByAHUAZQAgAH0ACgAgACAAfQAKACAAIABpAGYAIAAoAC0AbgBvAHQAIAAkAHMAawBpAHAAIAAtAGEAbgBkACAAJABhAC4ASQBQAEEAZABkAHIAZQBzAHMAIAAtAG4AbwB0AGwAaQBrAGUAIAAnADEAMgA3AC4AKgAnACAALQBhAG4AZAAgACQAYQAuAEkAUABBAGQAZAByAGUAcwBzACAALQBuAG8AdABsAGkAawBlACAAJwAxADYAOQAuADIANQA0AC4AKgAnACkAIAB7AAoAIAAgACAAIAAkAGsAIAA9ACAAaQBmACAAKAAkAGEALgBJAG4AdABlAHIAZgBhAGMAZQBBAGwAaQBhAHMAIAAtAG0AYQB0AGMAaAAgACcAVwBpAC0ARgBpAHwAVwBpAEYAaQB8AFcAaQByAGUAbABlAHMAcwB8AFcATABBAE4AJwApACAAewAgACcAdwBpAGYAaQAnACAAfQAgAGUAbABzAGUAIAB7ACAAJwBsAGEAbgAnACAAfQAKACAAIAAgACAAJABvAHUAdAAgACsAPQAgACIAJAB7AGsAfQA6ACQAKAAkAGEALgBJAFAAQQBkAGQAcgBlAHMAcwApACIACgAgACAAfQAKAH0ACgAkAG8AdQB0ACAALQBqAG8AaQBuACAAJwAsACcA`) do set RELAYDROP_HOST_IPS=%%i
 
 echo.
 echo Building and starting RelayDrop in Docker on port %RELAYDROP_PORT%...
 docker compose up -d --build
 if %errorlevel% neq 0 (
-    echo [ERROR] Failed to start Docker container.
+    echo.
+    echo [ERROR] Failed to start Docker container. Check the message above.
     pause
     exit /b 1
 )
@@ -29,7 +31,7 @@ timeout /t 2 /nobreak >nul
 start "" "http://localhost:%RELAYDROP_PORT%"
 echo.
 echo [OK] RelayDrop Docker container is running at http://localhost:%RELAYDROP_PORT%
-echo     Detected Host IPs: %RELAYDROP_HOST_IPS%
+if not "%RELAYDROP_HOST_IPS%"=="" echo     Detected Host IPs: %RELAYDROP_HOST_IPS%
 echo     To stop it later, run: docker compose down
 echo.
 pause
