@@ -285,6 +285,18 @@
       } else {
         $("openSetupBtn").classList.add("hidden");
       }
+      const compEl = $("companionLink");
+      if (compEl) {
+        if (data.in_docker && data.companion_label && data.companion_port) {
+          const proto = window.location.protocol || "http:";
+          const host = window.location.hostname || "localhost";
+          compEl.href = `${proto}//${host}:${data.companion_port}`;
+          compEl.textContent = `Open ${data.companion_label} (:${data.companion_port}) ↗`;
+          compEl.classList.remove("hidden");
+        } else {
+          compEl.classList.add("hidden");
+        }
+      }
       const hasUrlCode = Boolean(new URLSearchParams(window.location.search).get("code"));
       applyAppMode(data.app_mode || "office", Boolean(isInitial && !hasUrlCode));
       if (isInitial && data.setup_required && (data.is_host_client || data.in_docker) && !hasUrlCode) {

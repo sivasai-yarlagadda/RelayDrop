@@ -183,25 +183,22 @@ def restart_mdns(domain_label: str):
     return MDNS_ACTIVE
 
 
+PENDING_REBIND_PORT = None
+
+
 def schedule_port_restart(new_port: int):
-    def _do_restart():
-        time.sleep(0.4)
-        if MDNS_RESPONDER is not None:
-            try:
-                MDNS_RESPONDER.stop()
-            except Exception:
-                pass
+    global PENDING_REBIND_PORT
+    PENDING_REBIND_PORT = int(new_port)
+
+    def _do_shutdown():
+        time.sleep(0.25)
         if SERVER_REF is not None:
             try:
                 SERVER_REF.shutdown()
-                SERVER_REF.server_close()
             except Exception:
                 pass
-        os.execv(
-            sys.executable,
-            [sys.executable, str(Path(__file__).resolve()), "--skip-setup", "--no-browser", "--port", str(new_port)],
-        )
-    threading.Thread(target=_do_restart, daemon=True).start()
+
+    threading.Thread(target=_do_shutdown, daemon=True).start()
 
 def resolve_path(path_str: str) -> Path:
     p = Path(path_str)
@@ -765,6 +762,8 @@ class RelayDropHandler(BaseHTTPRequestHandler):
                 "setup_required": not SETUP_COMPLETED,
                 "is_host_client": is_host_or_docker_gateway(self.client_address[0]),
                 "in_docker": IN_DOCKER,
+                "companion_label": os.environ.get("RELAYDROP_COMPANION", "").split("|")[0] if "|" in os.environ.get("RELAYDROP_COMPANION", "") else "",
+                "companion_port": os.environ.get("RELAYDROP_COMPANION", "").split("|")[1] if "|" in os.environ.get("RELAYDROP_COMPANION", "") else "",
             }
         )
 
@@ -1452,21 +1451,36 @@ def main():
     t = threading.Thread(target=cleanup_worker, daemon=True)
     t.start()
 
-    server = QuietThreadingHTTPServer((host, port), RelayDropHandler)
-    SERVER_REF = server
-    print_startup_banner(port)
-
-    if not args.no_browser:
-        open_url = f"http://localhost:{port}"
-        threading.Timer(0.6, lambda: webbrowser.open(open_url)).start()
-
+    global PENDING_REBIND_PORT
+    first_launch = True
     try:
-        server.serve_forever()
+        while True:
+            PENDING_REBIND_PORT = None
+            server = QuietThreadingHTTPServer((host, port), RelayDropHandler)
+            SERVER_REF = server
+            print_startup_banner(port)
+
+            if first_launch and not args.no_browser:
+                first_launch = False
+                open_url = f"http://localhost:{port}"
+                threading.Timer(0.6, lambda: webbrowser.open(open_url)).start()
+
+            server.serve_forever()
+            server.server_close()
+            SERVER_REF = None
+
+            if PENDING_REBIND_PORT is not None:
+                port = PENDING_REBIND_PORT
+                CONFIG["port"] = port
+                print(f"\n[INFO] Rebinding RelayDrop cleanly to port {port}...")
+                continue
+            break
     except KeyboardInterrupt:
         print("\n[INFO] Shutting down RelayDrop cleanly...")
         if MDNS_RESPONDER is not None:
             MDNS_RESPONDER.stop()
-        server.server_close()
+        if SERVER_REF is not None:
+            SERVER_REF.server_close()
 
 
 if __name__ == "__main__":

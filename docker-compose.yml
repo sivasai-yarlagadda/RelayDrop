@@ -1,5 +1,5 @@
 services:
-  # Default: launches with the interactive browser Setup Wizard (choose Home or Office in UI)
+  # Option 1 (Single container): interactive browser Setup Wizard (choose Home or Office in UI)
   relaydrop:
     build: .
     container_name: relaydrop
@@ -14,7 +14,7 @@ services:
       - ./adminconfig.json:/app/adminconfig.json
     restart: unless-stopped
 
-  # Isolated Home Mode container: docker compose --profile home up -d
+  # Option 2a (Simultaneous Home): docker compose --profile home --profile office up -d
   relaydrop-home:
     build: .
     profiles: ["home"]
@@ -23,6 +23,7 @@ services:
     environment:
       - RELAYDROP_PUBLIC_PORT=${RELAYDROP_HOME_PORT:-8000}
       - RELAYDROP_HOST_IPS=${RELAYDROP_HOST_IPS:-}
+      - RELAYDROP_COMPANION=Office|${RELAYDROP_OFFICE_PORT:-8080}
     ports:
       - "${RELAYDROP_HOME_PORT:-8000}:8000"
     volumes:
@@ -31,7 +32,7 @@ services:
       - ./adminconfig.json:/app/adminconfig.json
     restart: unless-stopped
 
-  # Isolated Office Mode container: docker compose --profile office up -d
+  # Option 2b (Simultaneous Office): docker compose --profile home --profile office up -d
   relaydrop-office:
     build: .
     profiles: ["office"]
@@ -40,6 +41,7 @@ services:
     environment:
       - RELAYDROP_PUBLIC_PORT=${RELAYDROP_OFFICE_PORT:-8080}
       - RELAYDROP_HOST_IPS=${RELAYDROP_HOST_IPS:-}
+      - RELAYDROP_COMPANION=Home|${RELAYDROP_HOME_PORT:-8000}
     ports:
       - "${RELAYDROP_OFFICE_PORT:-8080}:8000"
     volumes:

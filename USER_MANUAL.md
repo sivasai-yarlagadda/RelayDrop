@@ -1,62 +1,59 @@
 # RelayDrop v2 — Illustrated User Manual
 
-Welcome to **RelayDrop v2**. This manual explains the **two ways to run RelayDrop** (Native Python vs. Docker), their advantages, step-by-step setup, and every Home, Office, Reviewer, and Admin workflow.
+Welcome to **RelayDrop v2**. This manual explains the **two ways to run RelayDrop** (Native Python vs. Docker Single/Dual), their advantages, step-by-step setup, and every Home, Office, Reviewer, and Admin workflow.
 
 ![RelayDrop Local Network & Storage Overview](docs/images/01-lan-architecture.svg)
 
 ---
 
-## 1. Two Ways to Run RelayDrop v2 (Choose What Fits You Best)
+## 1. Two Ways to Run RelayDrop v2 (Native Python vs. Docker)
 
-RelayDrop v2 includes **both** a lightweight **Native Python** edition and an optional **Docker** edition in the same package:
-
-| Feature | Native Python (`start.bat`) — *Recommended for Windows* | Docker (`start_docker.bat` / `docker-compose.yml`) |
+| Feature | Native Python (`start.bat`) — *Best for Windows Laptops* | Docker (`start_docker.bat`) — *Best for Dual Mode & Servers* |
 | :--- | :--- | :--- |
+| **Active Ports** | **One port at a time** (switching ports moves the server to the new port) | **`[1]` Single port** OR **`[2]` Two ports simultaneously** (Home + Office side-by-side) |
 | **Requirement** | Python 3.8+ only (zero `pip` installs) | Docker Desktop (Windows/Mac) or Docker Engine (Linux/NAS) |
-| **Speed & Memory** | **~50 MB RAM**, starts in under 1 second | **~1–2 GB RAM** on Windows (runs inside WSL 2 VM) |
-| **Port Switching** | **Fully editable live in the browser UI** | Chosen at launch in `start_docker.bat` (or `docker-compose.yml`) |
-| **`.local` Domain (mDNS)** | Works natively across Wi-Fi & Ethernet | Best on Linux (`--network host`); on Windows use Wi-Fi/LAN IP links |
-| **Best Advantage** | Fastest and lightest for everyday Windows laptops | **Isolated standalone containers** (run Home on `:8000` and Office on `:8080` simultaneously), auto-restart on 24/7 servers/NAS, and consistent deployment across any OS |
+| **Speed & Memory** | **~50 MB RAM**, starts in <1 second | **~1–2 GB RAM** on Windows (runs inside WSL 2 VM) |
+| **Port Editing** | **Editable live inside the browser UI** | Chosen at launch in `start_docker.bat` (locked inside UI) |
+| **`.local` Domain (mDNS)** | Works natively across Wi-Fi & Ethernet | Works on Linux (`--network host`); on Windows use Wi-Fi/LAN IP links |
+| **Key Advantage** | Fastest, lightest daily workflow on Windows | Isolated `home_data/` & `office_data/` containers, side-by-side tabs, and auto-restart on 24/7 servers/NAS |
+
+> **Need help picking a safe port?** See **[PORTS_GUIDE.md](PORTS_GUIDE.md)** for recommended ports, browser-blocked ports (like `6666`), and how to check free ports on Windows.
 
 ---
 
 ## 2. Launching RelayDrop v2
 
-### Edition A: Native Python on Windows (`start.bat`) — Fastest & Most Flexible
+### Edition A: Native Python (`start.bat`) — Single Port, Fastest on Windows
 
 1. Extract `RelayDrop_v2` to a permanent folder (e.g., `C:\Users\YourName\RelayDrop_v2\`).
 2. Confirm your Windows Wi-Fi/Ethernet network profile is set to **Private** (*Windows Settings -> Network & Internet*).
 3. *(First time only)* Right-click **`allow_firewall.bat`** -> **Run as administrator** and enter your port (default `8000`).
-4. Double-click **`start.bat`**. There are **zero terminal prompts**—your browser opens straight to the **Launch RelayDrop Workspace** screen:
+4. Double-click **`start.bat`**. There are **zero terminal prompts**—your browser opens directly to the **Launch RelayDrop Workspace** modal:
 
 ![Launch RelayDrop Workspace Setup Screen](docs/images/06-launch-setup-wizard.svg)
 
-5. Select **Home Mode** (Emerald-Teal theme) or **Office Mode** (Royal Indigo theme), enter your **Local Domain Name** (`relaydrop.local`) and **Port Number** (`1`–`65535`), and click **Launch Workspace**. If you change the port, RelayDrop automatically restarts on the new port and redirects your browser.
+5. Pick **Home Mode** (Emerald-Teal) or **Office Mode** (Royal Indigo), enter your **Local Domain Name** (`relaydrop.local`) and **Port Number** (any safe port from `PORTS_GUIDE.md`), and click **Launch Workspace**.
+   - *Note*: In Native mode, only **one** port is active at a time. When you change ports in the UI, RelayDrop closes the old port and rebinds cleanly in-process to the new port.
 
 ---
 
-### Edition B: Docker (`start_docker.bat` or `docker compose`) — Isolated & Server-Ready
+### Edition B: Docker (`start_docker.bat`) — Single OR Dual Simultaneous Mode
 
-#### Single Container with Interactive Setup (`start_docker.bat`)
 1. Open **Docker Desktop** and wait until the bottom-left indicator turns green (**Engine running**).
-2. *(First time only)* Right-click **`allow_firewall.bat`** -> **Run as administrator** and allow the port you plan to use (e.g., `8000` or `1234`).
-3. Double-click **`start_docker.bat`**, type your desired port number (or press **Enter** for `8000`), and wait for the container to start:
+2. *(First time only)* Right-click **`allow_firewall.bat`** -> **Run as administrator** and allow the port(s) you plan to use (e.g., `8000` and `8080`).
+3. Double-click **`start_docker.bat`**. You will see a 2-option menu:
+   - **`[1] Single Container`**: Enter one port (default `8000`). Opens the interactive browser Setup Wizard so you can run either Home or Office.
+   - **`[2] Both Simultaneously`**: Enter a **Home port** (default `8000`) and an **Office port** (default `8080`). Starts **two isolated containers** and opens **both browser tabs automatically**:
 
-![Docker Launcher CMD Example](docs/images/05-docker-launcher-cmd.svg)
+![Docker Dual Launcher CMD Example](docs/images/05-docker-launcher-cmd.svg)
 
-4. Your browser opens automatically to `http://localhost:<your-port>` showing the **Launch RelayDrop Workspace** modal. Pick **Home** or **Office** and click **Launch Workspace**.
-   - *Note*: In Docker, the port number is locked to the port you entered in `start_docker.bat`, and the top bar shows your real Windows **Wi-Fi** and **Ethernet LAN** IP links.
+4. When running in **Dual Simultaneous Mode**, each tab displays a **1-click companion button** (`Open Office (:8080) ↗` on the Home tab, and `Open Home (:8000) ↗` on the Office tab) so you can jump between both isolated workspaces instantly:
 
-#### Running Standalone Home & Office Containers Side-by-Side
-To run **both** standalone editions simultaneously in two separate browser tabs with isolated upload folders:
+![Docker Dual Simultaneous Tabs](docs/images/07-dual-docker-tabs.svg)
 
-```cmd
-docker compose --profile home --profile office up -d
-```
-
-- **Home Mode (Tab 1)**: `http://localhost:8000` -> saves files to `home_data\uploads\`
-- **Office Mode (Tab 2)**: `http://localhost:8080` -> saves files to `office_data\uploads\`
-- **Stop containers anytime**: `docker compose down` (your files remain safely saved on disk).
+- **Stop single container**: `docker compose down`
+- **Stop both simultaneous containers**: `docker compose --profile home --profile office down`
+- *(Your uploaded files remain safely stored on disk in `uploads/`, `home_data\uploads\`, or `office_data\uploads\`.)*
 
 ---
 
@@ -99,7 +96,7 @@ Designed for teams: includes **Office Handoff**, **Instant Share**, **Track & Do
 
 1. Open the **Admin** tab and sign in with `adminconfig.json` credentials (default: **`admin`** / **`admin123`**).
 2. View **All Active Tracks**, monitor **Disk Used**, open or delete any track, and export `activity_log.csv`.
-3. **Admin-Only Mode & Setup Switch**: After initial launch, the **Mode & Setup** button in the top header only appears when signed in as **Admin** (and disappears on Sign Out), preventing regular users on the LAN from changing your workspace mode or port.
+3. **Admin-Only Mode & Setup Switch**: After initial launch, the **Mode & Setup** button in the top header only appears when signed in as **Admin** (and disappears on Sign Out), preventing regular LAN users from altering your workspace mode or port.
 4. **Update Admin Password**: Save a new username/password in the **Admin Credentials** card (stored as a salted PBKDF2-SHA256 hash in `adminconfig.json`).
 
 ---
@@ -108,8 +105,9 @@ Designed for teams: includes **Office Handoff**, **Instant Share**, **Track & Do
 
 | Issue | Fix |
 | :--- | :--- |
+| Browser shows `ERR_UNSAFE_PORT` | You picked a browser-blocked port (such as `6666`). Change `"port"` in `config.json` to a safe port like `8000`, `8080`, or `7070` (see `PORTS_GUIDE.md`). |
 | Other PCs/phones cannot connect | Right-click `allow_firewall.bat` -> **Run as administrator** for your port, and verify Windows network profile is set to **Private**. |
-| `.local` domain shows `DNS_PROBE_POSSIBLE` | Use the direct **Wi-Fi** or **LAN** IP link shown in the top bar. On native Windows, run `ipconfig /flushdns` and clear browser DNS cache (`brave://net-internals/#dns`). |
+| `.local` domain shows `DNS_PROBE_POSSIBLE` | Use the direct **Wi-Fi** or **LAN** IP link shown in the top bar (Windows Docker Desktop blocks `.local` multicast; on native Windows run `ipconfig /flushdns`). |
 | Docker says `pipe/docker_engine` not found | Open **Docker Desktop**, wait until it says **Engine running**, then run `start_docker.bat` again. |
 | Windows blocks a `.bat` downloaded from GitHub | Right-click the downloaded `.zip` -> **Properties** -> check **Unblock** -> **OK** before extracting. |
 | Forgot Admin password | Open `adminconfig.json` in Notepad, remove `"admin_password_hash"`, set `"admin_password": "newpass"`, and save. |
